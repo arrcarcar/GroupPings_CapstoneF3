@@ -6,7 +6,7 @@ CSIT 227 (Object-Oriented Programming) Capstone by GroupPings.
 
 ## 1. An Overview
 
-DonatEAT is a Java Swing desktop app that connects food **suppliers** (restaurants, bakeries, supermarkets) with **recipient** institutions (orphanages, nursing homes, homeless shelters). Suppliers list surplus food, the app checks that it is safe to give away, and recipients claim the quantity they need. Each claimed batch is then assigned to a volunteer and tracked until it is delivered.
+DonatEAT is a Java Swing desktop app that connects food **suppliers** (restaurants, bakeries, supermarkets) with **recipient** institutions (orphanages, nursing homes, homeless shelters). Suppliers list surplus food, the app checks that it is safe to give away, and recipients claim the quantity they need.  Recipients then assign a volunteer to pick up the batch, suppliers confirm when the volunteer has picked it up, and recipients confirm final delivery.
 
 ## 2. The Features
 
@@ -15,10 +15,11 @@ DonatEAT is a Java Swing desktop app that connects food **suppliers** (restauran
 - Supplier dashboard with three tabs: Donor Portal, Pantry Dispatch Feed, Active Deliveries.
 - Perishable and non-perishable food with their own safety rules.
 - Dispatch feed ordered by urgency (shortest expiry) or volume (highest quantity).
-- Recipient pick-up screen with a quantity spinner, so a recipient can take part of a batch.
-- Volunteer assignment and delivery tracking (`AVAILABLE` > `CLAIMED` > `ON ROUTE` > `DELIVERED`).
+- Recipient window with two tabs: **Available For Pick up** (with a quantity spinner to take part of a batch) and **Delivery Status** (to track claimed items, assign volunteers, and confirm delivery).
+- Two-sided pickup and delivery handoff (`AVAILABLE` > `REQUEST` > `ON ROUTE` > `PICKED UP` > `DELIVERED`): recipients assign a volunteer, suppliers confirm pickup (removing the batch from Active Deliveries), and recipients mark picked-up batches as delivered.
 - Validation and error dialogs (`JOptionPane`) for every user action.
 - Inventory and accounts saved to text files, with safe saving and automatic backups.
+
 
 ## 3. What Design Patterns are Used?
 
@@ -65,9 +66,9 @@ The GUI talks only to the managers. Managers talk to the model and to the storag
 | | `PanelManager` | Registers panels and shows exactly one. |
 | | `DialogManager` | `info`, `warn`, `error`, and `guard(action)` which turns exceptions into dialogs. |
 | | `AuthScreen` | Role choice, log in, sign up. |
-| | `SupplierScreen` | Establishment confirm and the dashboard tabs. |
-| | `RecipientScreen` | Establishment confirm and the pick-up tables with the Take column. |
-| | `FoodTableModel` | Adapter for `JTable`: `feed()`, `active()`, `pickup()` presets, `bindTo`, `setItems`, `selected`, `picks`. |
+| | `SupplierScreen` | Establishment confirm, Donor Portal, Pantry Dispatch Feed, and Active Deliveries (confirms `ON ROUTE` batches as `PICKED UP`). |
+| | `RecipientScreen` | Establishment confirm, pick-up tables with the Take column, and the Delivery Status tab (assigns volunteers and marks `PICKED UP` batches as `DELIVERED`). |
+| | `FoodTableModel` | Adapter for `JTable`: `feed()`, `active()`, `receive()`, `pickup()` presets, `bindTo`, `setItems`, `selected`, `picks`. |
 | | `SpinnerEditor` | Quantity spinner cell; warns when the typed number is above what is available. |
 | `Swing.Accounts` | `Role` | Enum `SUPPLIER`, `RECIPIENT` with a display label. |
 | | `Account`, `Supplier`, `Recipient` | Username, password hash, establishment; each subclass returns its role. |
@@ -78,7 +79,7 @@ The GUI talks only to the managers. Managers talk to the model and to the storag
 | | `PerishableFood` | Safe while more than 2 hours remain. |
 | | `NonPerishableFood` | Safe while best-before is in the future and packaging is intact. |
 | | `FoodFactory` | Builds the right subclass from form values or a CSV row. |
-| `Swing.Dispatch` | `DispatchManager` | `addFoodItem`, `available`, `activeDeliveries`, `claim` (full or partial), `assignVolunteer`, `markDelivered`. |
+| `Swing.Dispatch` | `DispatchManager` | `addFoodItem`, `available`, `activeDeliveries`, `supplierDeliveries`, `recipientDeliveries`, `claim` (full or partial), `assignVolunteer`, `markPickedUp`, `markDelivered`. |
 | | `DispatchStrategy`, `UrgencyFirstStrategy`, `VolumeFirstStrategy` | Feed ordering. |
 | `Swing.FileHandling` | `FileManager` | Reads, safely writes and backs up one file in `data/`. |
 | | `RecordStore<T>` | Loads and validates records, counts skipped lines, saves the list. |
@@ -94,7 +95,7 @@ One window (`App`, a `JFrame`). Every screen is a `JPanel` inside `pnlMain`, so 
 Welcome  >  Log in  <>  Sign up
               |
               +-- Supplier  >  Establishment  >  Dashboard (Donor Portal | Pantry Dispatch Feed | Active Deliveries)
-              +-- Recipient >  Establishment  >  Pick Up (urgency / volume tables with Take column)
+              +-- Recipient >  Establishment  >  Pick Up (Available For Pick up | Delivery Status)
 ```
 
 - `NavigationManager` keeps a history: **Back** returns to the previous screen, **Back to Menu** clears the history and returns to Welcome.
@@ -146,7 +147,7 @@ Perishable,B001,Pan de sal,27,sunrise (Bakery),5,false,AVAILABLE,-,-
 | Username taken | Invalid Input | That username is already taken. |
 | Wrong credentials or wrong role | Invalid Input | Wrong username or password. / That is a Supplier (or Recipient) account... |
 | Quantity or expiry not a whole number, or 0 or less | Invalid Input | `<Field> must be a whole number!` / `must be greater than zero!` |
-| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a CLAIMED batch first. |
+| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a CLAIMED batch first. / Select an ON ROUTE delivery. / Wait for the supplier to mark this as PICKED UP first. |
 | Batch already taken, or amount too large | Invalid Input | That batch is no longer available. / You can only take 1 to N of `<food>`. |
 | Nothing set in the Take column | Invalid Input | Set a quantity above 0 for at least one item in the Take column. |
 | Spinner number above what is available | Invalid Quantity | You cannot take more than what is available. |
@@ -188,8 +189,10 @@ java -cp "out;forms_rt.jar" Swing.App
 3. Add Surplus with bad input (blank name, `abc`, `0`, `-1`) and with valid input. Food with 2 hours or less left is not listed.
 4. Switch the dispatch strategy; the order changes.
 5. Back to Menu > Recipient > sign up > log in > Confirm. Claim with nothing set (error), with too much (error), then with a smaller amount; the remaining quantity drops.
-6. Log in as the supplier: Active Deliveries shows the claim. Assign Volunteer (blank name is an error), then Mark Delivered.
-7. Close and reopen the app: accounts and inventory are still there.
+6. In the Recipient window, open the **Delivery Status** tab: the claimed batch appears as `REQUEST`. Select it, try **Assign Volunteer** with a blank name (error), then enter a volunteer name and click **Assign Volunteer** (status changes to `ON ROUTE`). Trying **Mark Delivered** now shows an error telling you to wait for pickup.
+7. Log in as the Supplier and open **Active Deliveries**: the `ON ROUTE` batch appears. Select it and click **Picked Up**; the row disappears from the supplier's table.
+8. Log back in as the Recipient and open **Delivery Status**: the batch now shows `PICKED UP`. Select it and click **Mark Delivered**; the row disappears and is saved as `DELIVERED`.
+9. Close and reopen the app: accounts and inventory are still there.
 
 ## 9. Project Structure
 ```
