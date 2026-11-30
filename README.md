@@ -2,272 +2,212 @@
 
 *Don't waste it. DonatEAT.*
 
-CSIT 227 (Object-Oriented Programming) Capstone_GroupPings
+CSIT 227 (Object-Oriented Programming) Capstone by GroupPings.
 
-DonatEAT is a Java Swing desktop app that connects food **suppliers** (restaurants, bakeries, supermarkets) with **recipient** institutions (orphanages, nursing homes, homeless shelters). Suppliers list surplus food, the app checks that it is safe to distribute, and recipients claim it. Claimed batches are then handed to a volunteer for delivery.
+## 1. An Overview
 
----
+DonatEAT is a Java Swing desktop app that connects food **suppliers** (restaurants, bakeries, supermarkets) with **recipient** institutions (orphanages, nursing homes, homeless shelters). Suppliers list surplus food, the app checks that it is safe to give away, and recipients claim the quantity they need. Each claimed batch is then assigned to a volunteer and tracked until it is delivered.
 
-## 1. Our App Features
+## 2. The Features
 
-| Feature | Status |
-| --- |--------|
-| Role selection (Supplier / Recipient) and establishment selection | Done   |
-| Supplier dashboard with three tabs: Donor Portal, Pantry Dispatch Feed, Active Deliveries | Done   |
-| Listing perishable and non-perishable surplus food | Done   |
-| Food safety rules per food type | Done   |
-| Dispatch feed sorted by urgency or by volume (switchable at runtime) | Done   |
-| Claiming a batch, assigning a volunteer, marking it delivered | Done   |
-| Input validation with `JOptionPane` error dialogs | Done   |
-| Saving and loading inventory to a text file | Done   |
-| Recipient screen with urgency and volume tables and a Claim button | Done   |
-| Login / Create account | Done   |
-| Recipient screen connected to the real inventory | Done   |
+- Sign up and log in as a Supplier or a Recipient (accounts saved to a file, passwords stored as hashes).
+- Establishment selection, remembered per account.
+- Supplier dashboard with three tabs: Donor Portal, Pantry Dispatch Feed, Active Deliveries.
+- Perishable and non-perishable food with their own safety rules.
+- Dispatch feed ordered by urgency (shortest expiry) or volume (highest quantity).
+- Recipient pick-up screen with a quantity spinner, so a recipient can take part of a batch.
+- Volunteer assignment and delivery tracking (`AVAILABLE` > `CLAIMED` > `ON ROUTE` > `DELIVERED`).
+- Validation and error dialogs (`JOptionPane`) for every user action.
+- Inventory and accounts saved to text files, with safe saving and automatic backups.
 
-## 2. Tech stack
+## 3. What Design Patterns are Used?
 
-- **Language:** Java 17 or newer
-- **GUI:** Swing, laid out with the IntelliJ IDEA GUI Designer (`App.form`, `GridLayoutManager`)
-- **IDE:** IntelliJ IDEA
-- **Storage:** plain-text CSV file (`inventory_data.txt`), no database
-- **External libraries:** none
+We implemented 1 Creational Design Pattern and 2 Structural Design Pattern.
 
-## 3. App Flow
+| Pattern | Type | Where | Role |
+| --- | --- | --- | --- |
+| **Factory Method** | Creational | `Foods/FoodFactory` (`create`, `fromCsv`) | The only place that chooses `PerishableFood` or `NonPerishableFood`. |
+| **Factory Method** | Creational | `Accounts/AccountFactory` (`create`, `fromCsv`, `build`) | The only place that chooses `Supplier` or `Recipient`. |
+| **Facade** | Structural | `Dispatch/DispatchManager` | One simple API for inventory; hides the store, factory, validation and strategies. |
+| **Facade** | Structural | `Accounts/AccountManager` | One simple API for accounts; hides the store, hashing and validation. |
+| **Adapter** | Structural | `FoodTableModel` | Adapts `List<FoodItem>` to the `TableModel` interface that `JTable` expects. |
+| **Adapter** | Structural | `SpinnerEditor` | Adapts a `JSpinner` to `TableCellEditor` and `TableCellRenderer`. |
+| Strategy | Behavioral | `Dispatch/DispatchStrategy` + two strategies | Interchangeable feed ordering. |
+| Repository | Supporting | `FileHandling/RecordStore` | Reusable load and save of any `CsvRecord` list. |
 
-The whole app lives in **one window** (`App`, a `JFrame`). Each screen is a `JPanel` inside the root panel `pnlMain`, and only one is visible at a time.
+Other OOP concepts: abstraction (`FoodItem`, `Account`), inheritance (`PerishableFood`, `NonPerishableFood`, `Supplier`, `Recipient`), polymorphism (safety rules and roles differ per subclass), encapsulation (private fields, hash-only passwords), interfaces and generics (`CsvRecord`, `RecordStore<T>`), custom exceptions, file handling.
 
-```
-selectWindow ("You are a:")
-   |
-   +-- Supplier --> supplierWindow (pick establishment) --> dashboardWindow
-   |                    ^ Back                                  |
-   |                                                            +-- Donor Portal
-   |                                                            +-- Pantry Dispatch Feed
-   |                                                            +-- Active Deliveries
-   |
-   +-- Recipient --> recipientWindow (pick establishment) --> mainRecipientWindow
-                         ^ Back                                (urgency / volume tables)
-```
+## 4. The Architecture
 
-| Window (panel) | What it does |
-| --- | --- |
-| `selectWindow` | Choose Supplier or Recipient. |
-| `supplierWindow` | Choose a supplier establishment (Restaurant, Bakery, Supermarket). Confirm opens the dashboard. |
-| `recipientWindow` | Choose a recipient establishment (Orphanage, Nursing Home, Homeless Shelter). |
-| `dashboardWindow` | Supplier dashboard (see below). Has a **Back to Menu** button. |
-| `mainRecipientWindow` | Recipient home with a strategy dropdown, two tables with checkboxes, and a Claim button. |
-
-### Supplier dashboard tabs
-
-| Tab | Purpose |
-| --- | --- |
-| **Donor Portal** | Form to add surplus: food type, name, quantity, hours until expiration (perishable) or days until best-before (non-perishable), and a flag (*Requires refrigeration* or *Packaging intact*). The labels change with the selected food type. |
-| **Pantry Dispatch Feed** | Shows safe, still-available batches. The dropdown switches between *Urgency first* and *Volume first*. **Claim Selected** moves a batch to Active Deliveries. |
-| **Active Deliveries** | Lists claimed and on-route batches. **Assign Volunteer** (needs a name) moves a batch to ON ROUTE. **Mark Delivered** finishes it. |
-
-### Batch lifecycle
+The GUI talks only to the managers. Managers talk to the model and to the storage layer.
 
 ```
-AVAILABLE --claim--> CLAIMED --assign volunteer--> ON ROUTE --mark delivered--> DELIVERED
+ GUI        App + App.form, AuthScreen, SupplierScreen, RecipientScreen,
+            NavigationManager, PanelManager, DialogManager, FoodTableModel, SpinnerEditor
+                 |
+ Managers   AccountManager (+ PasswordManager)      DispatchManager
+            both use ValidationManager
+                 |                                       |
+ Model      Account > Supplier, Recipient          FoodItem > PerishableFood, NonPerishableFood
+            Role, AccountFactory                   FoodFactory, DispatchStrategy
+                 |                                       |
+ Storage    RecordStore > FileManager > data/accounts.txt, data/inventory.txt
 ```
 
-## 4. Architecture
+`App.form` is a single GUI Designer form, so its components are fields of `App`; the three screen classes read them through the `App` reference and own the behaviour of their windows.
 
-The code is split into four layers. The GUI never touches files or food objects directly; it goes through `DispatchManager`.
+### Packages and classes
 
-```
-+--------------------------------------------------------------+
-|  GUI layer            App, App.form, PanelManager            |
-+------------------------------+-------------------------------+
-                               |
-+------------------------------v-------------------------------+
-|  Logic layer          DispatchManager                        |
-|                       DispatchStrategy (UrgencyFirst, Volume)|
-+------------------------------+-------------------------------+
-                               |
-+------------------------------v-------------------------------+
-|  Model layer          FoodItem                               |
-|                       PerishableFood, NonPerishableFood      |
-+------------------------------+-------------------------------+
-                               |
-+------------------------------v-------------------------------+
-|  Persistence layer    FileManager  ->  inventory_data.txt    |
-+--------------------------------------------------------------+
-```
-
-Exceptions: `InvalidFoodInputException` (bad user input) and `InventoryStorageException` (file problems) travel up to `App`, which shows them in dialogs.
-
-## 5. Class reference
-
-### GUI layer
-
-**`App`** (`extends JFrame`)
-The main window. Layout comes from `App.form`; this class only wires behaviour.
-- Constant `APP_TITLE` holds the project name shown in every window title.
-- `showMenu()`, `showSupplierEstablishment()`, `showRecipientEstablishment()`, `showRecipientHome()`, `openDashboard()` navigate between windows through `display(panel, title, size)`.
-- `initDonorPortal()`, `initDispatchFeed()`, `initActiveDeliveries()`, `initRecipientSection()` attach the button and dropdown listeners for each part.
-- `refreshTables()` reloads the dispatch feed and active deliveries tables from `DispatchManager`.
-- `guard(GuardedAction)` runs a button action and turns `InvalidFoodInputException` and `InventoryStorageException` into `JOptionPane` error dialogs.
-- `main` sets the system look and feel and starts the app on the Swing event thread. If the saved file cannot be read at startup, it shows a "Storage Error" dialog and exits.
-
-**`App.form`**
-The IntelliJ GUI Designer layout bound to `App`. The root panel is `pnlMain`, which holds `selectWindow`, `supplierWindow`, `recipientWindow`, `mainRecipientWindow` and `dashboardWindow`. Do not rename a component here without renaming its field in `App.java`.
-
-**`PanelManager`**
-Keeps a list of `JPanel` windows and makes sure only one is visible.
-- `add(JPanel)` registers a window.
-- `show(JPanel)` hides all registered windows, then shows the chosen one. Throws `IllegalArgumentException` if the panel was never registered.
-- `hideAll()` hides everything.
-- `getCurrent()` returns the visible window.
-
-### Logic layer
-
-**`DispatchManager`** (`final`)
-The single entry point for business logic (all GUI actions go through it).
-- `addFoodItem(perishable, name, quantityText, expiryText, flag, donor)` validates input, creates the right `FoodItem` with the next batch id (`B001`, `B002`, ...), and saves. Throws `InvalidFoodInputException`.
-- `setDispatchStrategy(DispatchStrategy)` changes how the feed is sorted.
-- `processMatching()` returns batches that are `AVAILABLE` and safe, sorted by the current strategy.
-- `claim(id, recipient)` marks an available batch `CLAIMED`.
-- `getActiveDeliveries()` returns `CLAIMED` and `ON ROUTE` batches.
-- `assignVolunteer(id, volunteer)` validates the name and moves a `CLAIMED` batch to `ON ROUTE`.
-- `markDelivered(id)` moves an `ON ROUTE` batch to `DELIVERED`.
-- `save()` writes the whole inventory through `FileManager`.
-- On first run, there is no data file yet, so it is empty.
-
-**`DispatchStrategy`** (interface)
-`List<FoodItem> sortAndMatch(List<FoodItem> items)`: contract for ordering the feed.
-
-**`UrgencyFirstStrategy`** implements `DispatchStrategy`: shortest time before expiry first.
-
-**`VolumeFirstStrategy`** implements `DispatchStrategy`: highest quantity first.
-
-### Model layer
-
-**`FoodItem`** (abstract)
-Common state of a food batch: `batchId`, `name`, `donorName`, `quantity`, `status`, `claimedBy`, `volunteer`. Status constants: `AVAILABLE`, `CLAIMED`, `ON_ROUTE`, `DELIVERED`. Abstract methods `isSafeForDistribution()`, `getHoursLeft()`, `getTypeName()`, `extraCsv()`. `toCsv()` produces one line for the data file.
-
-**`PerishableFood`** extends `FoodItem`
-Has `hoursUntilExpiration` and `requiresRefrigeration`. **Safe when more than 2 hours remain.**
-
-**`NonPerishableFood`** extends `FoodItem`
-Has `daysUntilBestBefore` and `packagingIntact`. **Safe when best-before is in the future and packaging is intact.** `getHoursLeft()` returns days x 24 so both types can be compared.
-
-### Persistence layer
-
-**`FileManager`** (utility class)
-- `saveInventory(List<FoodItem>)` writes every batch as one CSV line (UTF-8).
-- `loadInventory()` reads them back. Blank or malformed lines are skipped so one bad line cannot stop the app.
-- `hasSavedData()` tells whether the data file already exists.
-- Throws `InventoryStorageException` when the file cannot be written or read.
-
-### Exceptions
-
-| Class | Type | Used for |
+| Package | Class | Responsibility |
 | --- | --- | --- |
-| `InvalidFoodInputException` | checked (`extends Exception`) | wrong or missing user input |
-| `InventoryStorageException` | unchecked (`extends RuntimeException`) | save and load failures |
+| `Swing` | `App` | The `JFrame`. Holds form components, creates the managers and screens, wires Back buttons, warns about skipped data lines. `main` shows a "Storage Error" and exits if data cannot be read. |
+| | `NavigationManager` | Screen flow: `go`, `back`, `home`, and the `menuBar` with the Navigate menu. Keeps history, sets title and frame size, logs out on public screens. |
+| | `PanelManager` | Registers panels and shows exactly one. |
+| | `DialogManager` | `info`, `warn`, `error`, and `guard(action)` which turns exceptions into dialogs. |
+| | `AuthScreen` | Role choice, log in, sign up. |
+| | `SupplierScreen` | Establishment confirm and the dashboard tabs. |
+| | `RecipientScreen` | Establishment confirm and the pick-up tables with the Take column. |
+| | `FoodTableModel` | Adapter for `JTable`: `feed()`, `active()`, `pickup()` presets, `bindTo`, `setItems`, `selected`, `picks`. |
+| | `SpinnerEditor` | Quantity spinner cell; warns when the typed number is above what is available. |
+| `Swing.Accounts` | `Role` | Enum `SUPPLIER`, `RECIPIENT` with a display label. |
+| | `Account`, `Supplier`, `Recipient` | Username, password hash, establishment; each subclass returns its role. |
+| | `AccountFactory` | Builds the right subclass from a role or a CSV row. |
+| | `PasswordManager` | SHA-256 `hash` and constant-time `matches`. |
+| | `AccountManager` | `register`, `logIn`, `logOut`, `current`, `setEstablishment`, `skippedRecords`. |
+| `Swing.Foods` | `FoodItem` | Abstract batch: id, name, donor, quantity, status, claimed by, volunteer. |
+| | `PerishableFood` | Safe while more than 2 hours remain. |
+| | `NonPerishableFood` | Safe while best-before is in the future and packaging is intact. |
+| | `FoodFactory` | Builds the right subclass from form values or a CSV row. |
+| `Swing.Dispatch` | `DispatchManager` | `addFoodItem`, `available`, `activeDeliveries`, `claim` (full or partial), `assignVolunteer`, `markDelivered`. |
+| | `DispatchStrategy`, `UrgencyFirstStrategy`, `VolumeFirstStrategy` | Feed ordering. |
+| `Swing.FileHandling` | `FileManager` | Reads, safely writes and backs up one file in `data/`. |
+| | `RecordStore<T>` | Loads and validates records, counts skipped lines, saves the list. |
+| | `CsvRecord`, `StorageException` | Record contract and the unchecked file error. |
+| `Swing.Validation` | `ValidationManager` | `required`, `text`, `positiveInt`. |
+| | `InvalidInputException` | Checked exception for bad user input. |
 
-## 6. OOP concepts used
+## 5. GUI Navigation Flow
 
-| Concept | Where it appears |
-| --- | --- |
-| **Abstraction** | `FoodItem` defines what every batch can do without saying how. |
-| **Inheritance** | `PerishableFood` and `NonPerishableFood` extend `FoodItem`. |
-| **Polymorphism** | `isSafeForDistribution()`, `getHoursLeft()` and `getTypeName()` behave differently per food type; `DispatchStrategy` variables hold either strategy. |
-| **Encapsulation** | Private fields with getters and setters in `FoodItem`; GUI components are private fields of `App`. |
-| **Interface** | `DispatchStrategy`. |
-| **Strategy pattern** | `UrgencyFirstStrategy` and `VolumeFirstStrategy` are swapped at runtime from the dropdown. |
-| **Facade (informal)** | `DispatchManager` hides inventory, rules and file handling behind a few simple methods. |
-| **Custom exceptions** | `InvalidFoodInputException`, `InventoryStorageException`. |
-| **File handling** | `FileManager` with `java.nio.file`. |
-| **Event handling** | Lambda `ActionListener`s on every button and dropdown. |
+One window (`App`, a `JFrame`). Every screen is a `JPanel` inside `pnlMain`, so there are never duplicate windows.
 
-## 7. Validation and error handling
+```
+Welcome  >  Log in  <>  Sign up
+              |
+              +-- Supplier  >  Establishment  >  Dashboard (Donor Portal | Pantry Dispatch Feed | Active Deliveries)
+              +-- Recipient >  Establishment  >  Pick Up (urgency / volume tables with Take column)
+```
 
-All errors are shown with `JOptionPane` so the user never sees a stack trace.
+- `NavigationManager` keeps a history: **Back** returns to the previous screen, **Back to Menu** clears the history and returns to Welcome.
+- The log in, sign up and pick-up screens have no Back button in the form, so the **Navigate** menu in the window's menu bar works on every screen: *Back* (Alt+Left) and *Back to Welcome (log out)* (Ctrl+H, Cmd+H on Mac).
+- Welcome, Log in and Sign up are *public* screens: showing any of them logs the user out, so nobody stays logged in on them.
+- Fields are cleared when a screen is entered, and the tables are reloaded from the managers.
+- The window is resized only when the next screen needs a different size (normal 600x400, wide 780x520 for the dashboard and pick-up screens).
 
-| Situation | Dialog title | Message |
-| --- | --- | --- |
-| Food name blank | Invalid Input | Food name cannot be left blank! |
-| Food name has a comma | Invalid Input | Food name cannot contain commas! |
-| Quantity or expiry is not a whole number | Invalid Input | Quantity and expiry must be whole numbers! |
-| Quantity is 0 or negative | Invalid Input | Quantity must be greater than zero! |
-| Expiry is 0 or negative | Invalid Input | Expiration value must be greater than zero! |
-| Volunteer name blank | Invalid Input | Volunteer name cannot be blank! |
-| Volunteer name has a comma | Invalid Input | Volunteer name cannot contain commas! |
-| Claim with no row selected | No Selection | Select an available batch first. |
-| Assign volunteer on a row that is not CLAIMED | No Selection | Select a CLAIMED batch first. |
-| Mark delivered on a row that is not ON ROUTE | No Selection | Select an ON ROUTE delivery. |
-| Recipient claim with nothing checked | No Item Selected | Please check at least one food item to claim. |
-| File cannot be saved or read | Storage Error | Describes the file and the problem. |
+## 6. File Handling and Account Management
 
-Commas are rejected in names because the data file is comma separated.
+Both files are created in a `data/` folder in the folder the app runs from (the project root in IntelliJ). They are ignored by Git.
 
-## 8. Data storage
+`data/accounts.txt` (one account per line):
 
-The inventory is saved to `inventory_data.txt` in the folder the app is run from, after every change. One line per batch, 10 comma-separated fields:
+```
+role,username,passwordHash,establishment
+SUPPLIER,sunrise,23d47445adfb8991...,Bakery
+```
+
+`data/inventory.txt` (one batch per line):
 
 ```
 type,batchId,name,quantity,donor,expiry,flag,status,claimedBy,volunteer
+Perishable,B001,Pan de sal,27,sunrise (Bakery),5,false,AVAILABLE,-,-
 ```
 
-Example:
+`expiry` is hours (perishable) or days (non-perishable); `flag` is "requires refrigeration" or "packaging intact"; `-` means "not set yet".
 
-```
-Perishable,B001,Bread rolls,40,Sunrise Bakery,6,false,AVAILABLE,-,-
-Non-perishable,B002,Canned sardines,120,Metro Supermart,30,true,CLAIMED,supplier1 (Bakery),-
-```
+**Accounts**
+- Usernames are unique (not case sensitive), cannot be blank, and cannot contain commas.
+- Passwords are never stored: only their SHA-256 hash is saved and compared.
+- A recipient account cannot log in through the supplier flow, and the other way round.
+- The chosen establishment is saved on the account and pre-selected at the next login.
 
-- `expiry` is hours (perishable) or days (non-perishable).
-- `flag` is *requires refrigeration* (perishable) or *packaging intact* (non-perishable).
-- `-` means "not set yet".
-- Delete the file to reset the app.
+**Safe file handling**
+- `FileManager` reads and writes through `java.nio.file.Files`, which closes its streams.
+- Saving writes to a `.tmp` file and then moves it over the real file, so a crash cannot leave a half-written file.
+- `RecordStore` checks the number of fields on every line. Unreadable lines are skipped and counted; the original file is kept as `.bak` and the user sees a "Data Warning" once at startup.
+- If a file cannot be read or written, a `StorageException` is shown in a "Storage Error" dialog; at startup the app exits instead of risking an overwrite.
+- Delete the `data/` folder to reset the app.
 
-## 9. Project structure
+**Validation and error handling** (all button actions run through `DialogManager.guard`)
 
-```
-DonatEAT/
-|-- README.md
-|-- .gitignore
-`-- src/
-    `-- Swing/
-        |-- App.java
-        |-- App.form
-        |-- PanelManager.java
-        |-- DispatchManager.java
-        |-- DispatchStrategy.java
-        |-- UrgencyFirstStrategy.java
-        |-- VolumeFirstStrategy.java
-        |-- FoodItem.java
-        |-- PerishableFood.java
-        |-- NonPerishableFood.java
-        |-- FileManager.java
-        |-- InvalidFoodInputException.java
-        `-- InventoryStorageException.java
-```
+| Situation | Dialog | Message |
+| --- | --- | --- |
+| Blank username, food name or volunteer | Invalid Input | `<Field> cannot be left blank!` |
+| Comma in username, food name or volunteer | Invalid Input | `<Field> cannot contain commas!` |
+| Blank password | Invalid Input | Password cannot be left blank! |
+| Username taken | Invalid Input | That username is already taken. |
+| Wrong credentials or wrong role | Invalid Input | Wrong username or password. / That is a Supplier (or Recipient) account... |
+| Quantity or expiry not a whole number, or 0 or less | Invalid Input | `<Field> must be a whole number!` / `must be greater than zero!` |
+| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a CLAIMED batch first. |
+| Batch already taken, or amount too large | Invalid Input | That batch is no longer available. / You can only take 1 to N of `<food>`. |
+| Nothing set in the Take column | Invalid Input | Set a quantity above 0 for at least one item in the Take column. |
+| Spinner number above what is available | Invalid Quantity | You cannot take more than what is available. |
+| Unreadable data lines | Data Warning | N line(s) skipped; a `.bak` backup was saved. |
+| File cannot be read or saved | Storage Error | Names the file and the problem. |
 
-## 10. Getting started
+## 7. How to compile and run
 
-1. Install **JDK 17 or newer** and **IntelliJ IDEA**.
-2. Clone the repository: **File > New > Project from Version Control**, paste the repository URL.
-3. Check **File > Project Structure > Project**: SDK is 17 or newer.
-4. Check **Settings > Build, Execution, Deployment > Compiler > User Interface Designer** is enabled, then **Build > Rebuild Project**.
+Requirements: **JDK 17 or newer** and **IntelliJ IDEA** (the GUI form is compiled by IntelliJ).
+
+**IntelliJ (recommended)**
+1. Clone the repository: **File > New > Project from Version Control**.
+2. **File > Project Structure > Project**: set the SDK to 17 or newer.
+3. **Settings > Build, Execution, Deployment > Compiler > User Interface Designer**: keep the designer enabled.
+4. **Build > Rebuild Project**.
 5. Open `src/Swing/App.java` and click the green run arrow next to `main`.
 
-The first run creates an empty `inventory_data.txt`.
+**Command line (advanced)**
+IntelliJ's UI Designer must add the form code first: in the same settings page choose *Generate GUI into: Java source code* and rebuild once. Then compile with the `forms_rt` library (IntelliJ ships it, and it is on Maven Central as `com.intellij:forms_rt`) on the classpath, from the project root:
 
-## 11. Run to Check our App
+```
+# Linux / macOS
+mkdir -p out
+javac -cp forms_rt.jar -d out $(find src -name "*.java")
+java -cp out:forms_rt.jar Swing.App
 
-1. Menu: Supplier opens the establishment screen, Back returns.
-2. Confirm opens the dashboard; the title reads `DonatEAT - Dashboard (supplier1 | Supplier | <establishment>)`.
-3. Add Surplus with empty or invalid fields shows the matching error dialog from section 7.
-4. Add a valid perishable and a valid non-perishable item; both appear in the feed.
-5. Switch the strategy dropdown; the order changes.
-6. Claim with no selection warns; claiming a selected row moves it to Active Deliveries.
-7. Assign Volunteer with a blank name shows an error; a valid name changes the status to ON ROUTE.
-8. Mark Delivered removes the row from Active Deliveries.
-9. Back to Menu works; restarting the app keeps the data.
+# Windows
+dir /s /b src\*.java > sources.txt
+javac -cp forms_rt.jar -d out @sources.txt
+java -cp "out;forms_rt.jar" Swing.App
+```
 
-## 12. Known limitations and roadmap
+**First run:** the app starts empty. Create a Supplier account, add some food, then create a Recipient account and claim it.
 
-*pending*
+## 8. Manual Test Checklist
+
+1. Welcome > Supplier > Create an account (try a blank username, a comma, a blank password), then log in with a wrong and a right password.
+2. Pick an establishment and Confirm. The title reads `DonatEAT - Dashboard - username (Establishment)`. Press Back on the establishment screen: you land on Log in, logged out.
+3. Add Surplus with bad input (blank name, `abc`, `0`, `-1`) and with valid input. Food with 2 hours or less left is not listed.
+4. Switch the dispatch strategy; the order changes.
+5. Back to Menu > Recipient > sign up > log in > Confirm. Claim with nothing set (error), with too much (error), then with a smaller amount; the remaining quantity drops.
+6. Log in as the supplier: Active Deliveries shows the claim. Assign Volunteer (blank name is an error), then Mark Delivered.
+7. Close and reopen the app: accounts and inventory are still there.
+
+## 9. Project Structure
+```
+DonatEAT/
+|-- README.md, Class_Diagram.md, .gitignore
+`-- src/Swing/
+    |-- App.java, App.form
+    |-- NavigationManager.java, PanelManager.java, DialogManager.java
+    |-- AuthScreen.java, SupplierScreen.java, RecipientScreen.java
+    |-- FoodTableModel.java, SpinnerEditor.java
+    |-- Accounts/      Role, Account, Supplier, Recipient, AccountFactory, PasswordManager, AccountManager
+    |-- Foods/         FoodItem, PerishableFood, NonPerishableFood, FoodFactory
+    |-- Dispatch/      DispatchManager, DispatchStrategy, UrgencyFirstStrategy, VolumeFirstStrategy
+    |-- FileHandling/  CsvRecord, FileManager, RecordStore, StorageException
+    `-- Validation/    ValidationManager, InvalidInputException
+```
+
+## 10. Our Known Limitations
+
+- "Hours left" is a stored number; it does not count down in real time.
+- Data is local to one computer; there is no network or multi-user support.

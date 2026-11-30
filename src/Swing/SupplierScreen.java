@@ -1,0 +1,109 @@
+package Swing;
+
+import Swing.Dispatch.DispatchStrategy;
+import Swing.Validation.InvalidInputException;
+
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JTextField;
+import java.util.List;
+
+class SupplierScreen {
+    private final App app;
+    private final FoodTableModel feed = FoodTableModel.feed();
+    private final FoodTableModel active = FoodTableModel.active();
+
+    /** Builds the supplier dashboard behaviour. */
+    SupplierScreen(App app) {
+        this.app = app;
+        bindTables();
+        bindDropdowns();
+        bindButtons();
+        updateLabels();
+    }
+
+    /** Attaches the feed and active tables to their models. */
+    private void bindTables() {
+        feed.bindTo(app.feedTable, 50, 150, 50, 110, 70, 170);
+        active.bindTo(app.activeTable, 50, 150, 50, 170, 120, 90);
+    }
+
+    /** Fills the food type and strategy dropdowns. */
+    private void bindDropdowns() {
+        app.foodTypeCB.setModel(new DefaultComboBoxModel<>(new String[]{"Perishable", "Non-perishable"}));
+        app.strategyCB.setModel(new DefaultComboBoxModel<>(DispatchStrategy.NAMES));
+        app.foodTypeCB.addActionListener(e -> updateLabels());
+        app.strategyCB.addActionListener(e -> {
+            app.dispatch.setStrategy(DispatchStrategy.of(app.strategyCB.getSelectedIndex()));
+            refresh();
+        });
+    }
+
+    /** Connects the dashboard buttons to their actions. */
+    private void bindButtons() {
+        app.supplierConfirm.addActionListener(e -> open());
+        app.btnAddSurplus.addActionListener(e -> app.dialogs.guard(this::addSurplus));
+        app.btnClaim.setVisible(false);
+        app.btnAssign.addActionListener(e -> app.dialogs.guard(this::assign));
+        app.btnDelivered.addActionListener(e -> app.dialogs.guard(this::deliver));
+    }
+
+    /** Saves the establishment and opens the dashboard. */
+    private void open() {
+        app.accounts.setEstablishment((String) app.supplierCB.getSelectedItem());
+        clearForm();
+        app.txtVolunteer.setText("");
+        app.dashboardTabs.setSelectedIndex(0);
+        refresh();
+        app.nav.go(app.dashboardWindow, "Dashboard - " + app.accounts.current().getDisplayName());
+    }
+
+    /** Adds the food typed in the Donor Portal form. */
+    private void addSurplus() throws InvalidInputException {
+        app.dispatch.addFoodItem(isPerishable(), app.txtFoodName.getText(), app.txtQuantity.getText(),
+                app.txtExpiry.getText(), app.chkFlag.isSelected(), app.accounts.current().getDisplayName());
+        app.dialogs.info("Success", "Surplus added to the dispatch feed.");
+        clearForm();
+        refresh();
+    }
+
+    /** Assigns the typed volunteer to the selected delivery. */
+    private void assign() throws InvalidInputException {
+        app.dispatch.assignVolunteer(active.selected(app.activeTable).getBatchId(), app.txtVolunteer.getText());
+        app.txtVolunteer.setText("");
+        refresh();
+    }
+
+    /** Marks the selected delivery as delivered. */
+    private void deliver() throws InvalidInputException {
+        app.dispatch.markDelivered(active.selected(app.activeTable).getBatchId());
+        refresh();
+    }
+
+    /** Reloads both dashboard tables. */
+    private void refresh() {
+        feed.setItems(app.dispatch.available());
+        active.setItems(app.dispatch.activeDeliveries());
+    }
+
+    /** Tells whether Perishable is selected. */
+    private boolean isPerishable() {
+        return app.foodTypeCB.getSelectedIndex() == 0;
+    }
+
+    /** Changes the form labels to match the food type. */
+    private void updateLabels() {
+        boolean perishable = isPerishable();
+        app.lblExpiry.setText(perishable ? "Hours until expiration" : "Days until best-before");
+        app.chkFlag.setText(perishable ? "Requires refrigeration" : "Packaging intact");
+        app.chkFlag.setSelected(!perishable);
+    }
+
+    /** Resets the Donor Portal form. */
+    private void clearForm() {
+        app.foodTypeCB.setSelectedIndex(0);
+        for (JTextField field : List.of(app.txtFoodName, app.txtQuantity, app.txtExpiry)) {
+            field.setText("");
+        }
+        updateLabels();
+    }
+}

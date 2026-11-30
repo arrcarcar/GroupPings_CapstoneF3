@@ -1,7 +1,8 @@
 package Swing.Foods;
 
-public abstract class FoodItem {
+import Swing.FileHandling.CsvRecord;
 
+public abstract class FoodItem implements CsvRecord {
     public static final String AVAILABLE = "AVAILABLE";
     public static final String CLAIMED = "CLAIMED";
     public static final String ON_ROUTE = "ON ROUTE";
@@ -15,70 +16,56 @@ public abstract class FoodItem {
     private String claimedBy = "-";
     private String volunteer = "-";
 
+    /** Sets the fields every batch has. */
     protected FoodItem(String batchId, String name, int quantity, String donorName) {
         this.batchId = batchId;
         this.name = name;
         this.quantity = quantity;
         this.donorName = donorName;
     }
-    //comment
+
+    /** Tells whether the batch may be given out. */
     public abstract boolean isSafeForDistribution();
 
+    /** Returns hours before the food expires. */
     public abstract int getHoursLeft();
 
+    /** Returns the food type name. */
     public abstract String getTypeName();
 
-    protected abstract String extraCsv();
-
-
+    /** Returns a copy with a new id and quantity. */
     public abstract FoodItem copyWith(String newId, int newQuantity);
 
+    /** Returns the type-specific CSV fields. */
+    protected abstract String extraCsv();
+
+    /** Returns this batch as one line of inventory.txt. */
+    @Override
     public String toCsv() {
         return String.join(",", getTypeName(), batchId, name, String.valueOf(quantity),
                 donorName, extraCsv(), status, claimedBy, volunteer);
     }
 
-    public String getBatchId() {
-        return batchId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getDonorName() {
-        return donorName;
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getClaimedBy() {
-        return claimedBy;
-    }
-
-    public void setClaimedBy(String claimedBy) {
-        this.claimedBy = claimedBy;
-    }
-
-    public String getVolunteer() {
-        return volunteer;
-    }
-
-    public void setVolunteer(String volunteer) {
-        this.volunteer = volunteer;
-    }
+    /** Returns the batch id. */
+    public String getBatchId() { return batchId; }
+    /** Returns the food name. */
+    public String getName() { return name; }
+    /** Returns the donor name. */
+    public String getDonorName() { return donorName; }
+    /** Returns the quantity. */
+    public int getQuantity() { return quantity; }
+    /** Returns the status. */
+    public String getStatus() { return status; }
+    /** Returns who claimed it. */
+    public String getClaimedBy() { return claimedBy; }
+    /** Returns the assigned volunteer. */
+    public String getVolunteer() { return volunteer; }
+    /** Sets the quantity. */
+    public void setQuantity(int quantity) { this.quantity = quantity; }
+    /** Sets the status. */
+    public void setStatus(String status) { this.status = status; }
+    /** Sets who claimed it. */
+    public void setClaimedBy(String claimedBy) { this.claimedBy = claimedBy; }
+    /** Sets the volunteer. */
+    public void setVolunteer(String volunteer) { this.volunteer = volunteer; }
 }

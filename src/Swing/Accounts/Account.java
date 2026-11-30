@@ -1,19 +1,39 @@
 package Swing.Accounts;
 
-public abstract class Account {
-    private String username;
-    private String password;
+import Swing.FileHandling.CsvRecord;
 
-    public Account(String username, String password) {
+public abstract class Account implements CsvRecord {
+    private final String username;
+    private final String passwordHash;
+    private String establishment;
+
+    // Creates an account with its stored password hash and establishment.
+    protected Account(String username, String passwordHash, String establishment) {
         this.username = username;
-        this.password = password;
+        this.passwordHash = passwordHash;
+        this.establishment = establishment;
     }
 
-    public String getUsername() {
-        return username;
+    // Returns this account's role.
+    public abstract Role getRole();
+
+    // Returns the username plus establishment for display.
+    public String getDisplayName() {
+        return establishment.isEmpty() ? username : username + " (" + establishment + ")";
     }
 
-    public String getPassword() {
-        return password;
+    // Returns this account as one line of accounts.txt.
+    @Override
+    public String toCsv() {
+        return String.join(",", getRole().name(), username, passwordHash, establishment);
     }
+
+    // Returns the username.
+    public String getUsername() { return username; }
+    // Returns the stored password hash.
+    public String getPasswordHash() { return passwordHash; }
+    // Returns the saved establishment.
+    public String getEstablishment() { return establishment; }
+    // Sets the establishment.
+    public void setEstablishment(String establishment) { this.establishment = establishment; }
 }
