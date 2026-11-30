@@ -11,6 +11,7 @@ class SupplierScreen {
     private final App app;
     private final FoodTableModel feed = FoodTableModel.feed();
     private final FoodTableModel active = FoodTableModel.active();
+    private final FoodTableModel receive = FoodTableModel.receive();
 
     // Builds the supplier dashboard behaviour.
     SupplierScreen(App app) {
@@ -25,6 +26,7 @@ class SupplierScreen {
     private void bindTables() {
         feed.bindTo(app.feedTable, 50, 150, 50, 110, 70, 170);
         active.bindTo(app.activeTable, 50, 150, 50, 170, 120, 90);
+
     }
 
     // Fills the food type and strategy dropdowns.
@@ -43,8 +45,7 @@ class SupplierScreen {
         app.supplierConfirm.addActionListener(e -> open());
         app.btnAddSurplus.addActionListener(e -> app.dialogs.guard(this::addSurplus));
         app.btnClaim.setVisible(false);
-        app.btnAssign.addActionListener(e -> app.dialogs.guard(this::assign));
-        app.btnDelivered.addActionListener(e -> app.dialogs.guard(this::deliver));
+        app.btnPickUp.addActionListener(e -> app.dialogs.guard(this::pickUp));
     }
 
     // Saves the establishment and opens the dashboard.
@@ -79,10 +80,19 @@ class SupplierScreen {
         refresh();
     }
 
+    private void pickUp() throws InvalidInputException {
+        app.dispatch.markPickedUp(
+                active.selected(app.activeTable).getBatchId()
+        );
+
+        refresh();
+    }
+
     // Reloads both dashboard tables.
     private void refresh() {
         feed.setItems(app.dispatch.available());
         active.setItems(app.dispatch.activeDeliveries());
+
     }
 
     //Tells whether Perishable is selected.

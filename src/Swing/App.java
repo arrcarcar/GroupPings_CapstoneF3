@@ -29,6 +29,9 @@ public class App extends JFrame {
     JTabbedPane dashboardTabs;
     JCheckBox chkFlag;
     JLabel lblExpiry;
+    JTabbedPane tabbedPane1;
+    JTable supplierDeliveryTable;
+    JButton btnPickUp;
 
     //Builds the window, registers the panels and creates the three screens.
     App() {

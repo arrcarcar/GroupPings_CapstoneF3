@@ -36,6 +36,10 @@ public final class DispatchManager {
         return available(strategy);
     }
 
+    public List<FoodItem> supplierDeliveries() {
+        return withStatus(FoodItem.ON_ROUTE);
+    }
+
     // Returns safe, available batches in the given or current order.
     public List<FoodItem> available(DispatchStrategy order) {
         return order.sortAndMatch(withStatus(FoodItem.AVAILABLE).stream()
@@ -47,6 +51,17 @@ public final class DispatchManager {
         return withStatus(FoodItem.CLAIMED, FoodItem.ON_ROUTE);
     }
 
+    // Returns active deliveries belonging to a specific recipient.
+    public List<FoodItem> recipientDeliveries(String recipient) {
+        return inventory.stream()
+                .filter(item -> item.getClaimedBy().equals(recipient))
+                .filter(item -> List.of(
+                        FoodItem.CLAIMED,
+                        FoodItem.ON_ROUTE,
+                        FoodItem.PICKED_UP
+                ).contains(item.getStatus()))
+                .toList();
+    }
     // Claims all or part of a batch for a recipient.
     public void claim(String id, String recipient, int amount) throws InvalidInputException {
         FoodItem item = require(id, FoodItem.AVAILABLE, "That batch is no longer available.");
@@ -65,11 +80,20 @@ public final class DispatchManager {
         store.save();
     }
 
-    // Marks an on-route batch as delivered.
+    // Marks a picked-up batch as delivered.
     public void markDelivered(String id) throws InvalidInputException {
-        require(id, FoodItem.ON_ROUTE, "Select an ON ROUTE delivery.").setStatus(FoodItem.DELIVERED);
+        require(id, FoodItem.PICKED_UP, "Wait for the supplier to mark this as PICKED UP first.")
+                .setStatus(FoodItem.DELIVERED);
         store.save();
     }
+
+    // Marks an on-route batch as picked up by the volunteer.
+    public void markPickedUp(String id) throws InvalidInputException {
+        require(id, FoodItem.ON_ROUTE, "Select an ON ROUTE delivery.")
+                .setStatus(FoodItem.PICKED_UP);
+        store.save();
+    }
+
 
     // Returns how many unreadable lines were skipped while loading.
     public int skippedRecords() {

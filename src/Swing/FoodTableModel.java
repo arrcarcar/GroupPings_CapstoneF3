@@ -46,6 +46,10 @@ public class FoodTableModel extends AbstractTableModel {
     public static FoodTableModel active() {
         return new FoodTableModel(false, ID, FOOD, QTY, RECIPIENT, VOLUNTEER, STATUS);
     }
+    public static FoodTableModel receive(){
+        return new FoodTableModel(false, ID, FOOD, QTY, DONOR, VOLUNTEER, STATUS);
+    }
+    // Model for recipient delivery tracking.
 
     // Model for the recipient pick-up table, with a Take column.
     public static FoodTableModel pickup() {

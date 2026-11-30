@@ -11,6 +11,7 @@ class RecipientScreen {
     private final App app;
     private final FoodTableModel urgency = FoodTableModel.pickup();
     private final FoodTableModel volume = FoodTableModel.pickup();
+    private final FoodTableModel receive = FoodTableModel.receive();
     private final PanelManager tables = new PanelManager();
 
     // Builds the recipient pick-up behaviour.
@@ -18,6 +19,7 @@ class RecipientScreen {
         this.app = app;
         setUpTable(app.urgencyTable, urgency);
         setUpTable(app.volumeTable, volume);
+        receive.bindTo(app.supplierDeliveryTable, 50, 150, 50, 150, 100);
         tables.add(app.urgencyTablePanel, app.volumeTablePanel);
         bindListeners();
     }
@@ -28,6 +30,8 @@ class RecipientScreen {
         app.recipientTableCB.addActionListener(e -> showTable());
         app.recipientConfirm.addActionListener(e -> open());
         app.ClaimButton.addActionListener(e -> app.dialogs.guard(this::claim));
+        app.btnAssign.addActionListener(e -> app.dialogs.guard(this::assign));
+        app.btnDelivered.addActionListener(e -> app.dialogs.guard(this::deliver));
     }
 
     // Binds a table to its model and adds the Take spinner column.
@@ -56,6 +60,11 @@ class RecipientScreen {
     private void refresh() {
         urgency.setItems(app.dispatch.available(DispatchStrategy.of(0)));
         volume.setItems(app.dispatch.available(DispatchStrategy.of(1)));
+        receive.setItems(
+                app.dispatch.recipientDeliveries(
+                        app.accounts.current().getUsername()
+                )
+        );
     }
 
     // Claims every item with a Take quantity above zero.
@@ -86,5 +95,22 @@ class RecipientScreen {
         for (Map.Entry<String, Integer> pick : picks.entrySet()) {
             app.dispatch.claim(pick.getKey(), app.accounts.current().getUsername(), pick.getValue());
         }
+    }
+
+    // Assigns the typed volunteer to the selected delivery.
+    private void assign() throws InvalidInputException {
+        app.dispatch.assignVolunteer(
+                receive.selected(app.supplierDeliveryTable).getBatchId(),
+                app.txtVolunteer.getText()
+        );
+        app.txtVolunteer.setText("");
+        refresh();
+    }
+    // Marks the selected picked-up delivery as delivered.
+    private void deliver() throws InvalidInputException {
+        app.dispatch.markDelivered(
+                receive.selected(app.supplierDeliveryTable).getBatchId()
+        );
+        refresh();
     }
 }

@@ -4,8 +4,9 @@ import Swing.FileHandling.CsvRecord;
 
 public abstract class FoodItem implements CsvRecord {
     public static final String AVAILABLE = "AVAILABLE";
-    public static final String CLAIMED = "CLAIMED";
+    public static final String CLAIMED = "REQUEST";
     public static final String ON_ROUTE = "ON ROUTE";
+    public static final String PICKED_UP = "PICKED UP";
     public static final String DELIVERED = "DELIVERED";
 
     private final String batchId;
