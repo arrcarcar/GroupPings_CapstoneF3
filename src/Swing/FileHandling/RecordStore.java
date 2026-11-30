@@ -4,13 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/** [PATTERN: Repository - supporting] Loads, validates and saves a list of CsvRecord objects through FileManager. */
+// [PATTERN: Repository - supporting] Loads, validates and saves a list of CsvRecord objects through FileManager.
 public class RecordStore<T extends CsvRecord> {
     private final FileManager file;
     private final List<T> records = new ArrayList<>();
     private int skipped;
 
-    /** Loads the file, then backs it up if any line was unreadable. */
+    // Loads the file, then backs it up if any line was unreadable.
     public RecordStore(String fileName, int fieldCount, Function<String[], T> parser) {
         file = new FileManager(fileName);
         file.readLines().forEach(line -> load(line, fieldCount, parser));
@@ -19,7 +19,7 @@ public class RecordStore<T extends CsvRecord> {
         }
     }
 
-    /** Parses one line, counting it as skipped when it is wrong. */
+    // Parses one line, counting it as skipped when it is wrong.
     private void load(String line, int fieldCount, Function<String[], T> parser) {
         if (line.isBlank()) {
             return;
@@ -35,17 +35,17 @@ public class RecordStore<T extends CsvRecord> {
         }
     }
 
-    /** Returns the live list of records. */
+    // Returns the live list of records.
     public List<T> all() {
         return records;
     }
 
-    /** Returns how many lines were skipped. */
+    // Returns how many lines were skipped.
     public int skipped() {
         return skipped;
     }
 
-    /** Writes all records back to the file. */
+    // Writes all records back to the file.
     public void save() {
         file.writeLines(records.stream().map(CsvRecord::toCsv).toList());
     }

@@ -7,7 +7,7 @@ import Swing.FileHandling.StorageException;
 import javax.swing.*;
 import java.util.List;
 
-/** Main window and composition root: creates the managers and screens. */
+//Main window and composition root: creates the managers and screens.
 public class App extends JFrame {
     static final String APP_TITLE = "DonatEAT";
 
@@ -30,7 +30,7 @@ public class App extends JFrame {
     JCheckBox chkFlag;
     JLabel lblExpiry;
 
-    /** Builds the window, registers the panels and creates the three screens. */
+    //Builds the window, registers the panels and creates the three screens.
     App() {
         setContentPane(pnlMain);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -49,7 +49,7 @@ public class App extends JFrame {
         reportSkippedRecords();
     }
 
-    /** Makes every Back button log out and return to the welcome screen. */
+    // Makes every Back button log out and return to the welcome screen.
     private void wireBackButtons() {
         for (JButton back : List.of(supplierBack, recipientBack)) {
             back.addActionListener(e -> nav.back());
@@ -57,7 +57,7 @@ public class App extends JFrame {
         btnBackToMenu.addActionListener(e -> nav.home());
     }
 
-    /** Warns the user if any data lines could not be loaded. */
+    // Warns the user if any data lines could not be loaded.
     private void reportSkippedRecords() {
         int skipped = accounts.skippedRecords() + dispatch.skippedRecords();
         if (skipped > 0) {
@@ -66,7 +66,7 @@ public class App extends JFrame {
         }
     }
 
-    /** Starts the app on the Swing thread; shows a dialog if the data files cannot be read. */
+    // Starts the app on the Swing thread; shows a dialog if the data files cannot be read.
     public static void main(String[] args) {
         System.setProperty("swing.defaultlaf", UIManager.getSystemLookAndFeelClassName());
         SwingUtilities.invokeLater(() -> {

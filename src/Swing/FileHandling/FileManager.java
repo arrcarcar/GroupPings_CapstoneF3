@@ -9,16 +9,16 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 
-/** Reads, safely writes (temp file then move) and backs up one file inside the data folder. */
+// Reads, safely writes (temp file then move) and backs up one file inside the data folder.
 public class FileManager {
     private final Path path;
 
-    /** Points at a file inside the data folder. */
+    // Points at a file inside the data folder.
     public FileManager(String fileName) {
         path = Paths.get("data", fileName);
     }
 
-    /** Returns all lines of the file (the stream is closed automatically), or none if it does not exist yet. */
+    //Returns all lines of the file (the stream is closed automatically), or none if it does not exist yet.
     public List<String> readLines() {
         if (!Files.exists(path)) {
             return List.of();
@@ -30,7 +30,7 @@ public class FileManager {
         }
     }
 
-    /** Writes to a temp file, then moves it over the real file so a crash cannot corrupt it. */
+    // Writes to a temp file, then moves it over the real file so a crash cannot corrupt it.
     public void writeLines(List<String> lines) {
         Path temp = path.resolveSibling(path.getFileName() + ".tmp");
         try {
@@ -42,7 +42,7 @@ public class FileManager {
         }
     }
 
-    /** Copies the file to a .bak file. */
+    // Copies the file to a .bak file.
     public void backup() {
         try {
             Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
@@ -51,7 +51,7 @@ public class FileManager {
         }
     }
 
-    /** Moves the temp file over the real file, atomically when supported. */
+    // Moves the temp file over the real file, atomically when supported.
     private void replace(Path temp) throws IOException {
         try {
             Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -60,7 +60,7 @@ public class FileManager {
         }
     }
 
-    /** Builds the save error and removes the leftover temp file. */
+    // Builds the save error and removes the leftover temp file.
     private StorageException failedSave(Path temp, IOException cause) {
         StorageException failure = new StorageException("Could not save your changes to " + path.toAbsolutePath()
                 + ".\nMake sure the file is not open in another program.", cause);

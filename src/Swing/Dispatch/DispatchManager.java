@@ -8,7 +8,7 @@ import Swing.Validation.ValidationManager;
 
 import java.util.List;
 
-/** [PATTERN: Facade - Structural] Simple inventory operations for the GUI; hides RecordStore, FoodFactory, strategies and validation. */
+// [PATTERN: Facade - Structural] Simple inventory operations for the GUI; hides RecordStore, FoodFactory, strategies and validation.
 public final class DispatchManager {
     private final ValidationManager validation = new ValidationManager();
     private final RecordStore<FoodItem> store =
@@ -16,7 +16,7 @@ public final class DispatchManager {
     private final List<FoodItem> inventory = store.all();
     private DispatchStrategy strategy = new UrgencyFirstStrategy();
 
-    /** Validates the form values and adds a new batch to the inventory. */
+    // Validates the form values and adds a new batch to the inventory.
     public void addFoodItem(boolean perishable, String name, String quantity, String expiry,
                             boolean flag, String donor) throws InvalidInputException {
         String cleanName = validation.text("Food name", name);
@@ -26,28 +26,28 @@ public final class DispatchManager {
         store.save();
     }
 
-    /** Chooses how the feed is ordered. */
+    // Chooses how the feed is ordered.
     public void setStrategy(DispatchStrategy strategy) {
         this.strategy = strategy;
     }
 
-    /** Returns safe, available batches in the given or current order. */
+    // Returns safe, available batches in the given or current order.
     public List<FoodItem> available() {
         return available(strategy);
     }
 
-    /** Returns safe, available batches in the given or current order. */
+    // Returns safe, available batches in the given or current order.
     public List<FoodItem> available(DispatchStrategy order) {
         return order.sortAndMatch(withStatus(FoodItem.AVAILABLE).stream()
                 .filter(FoodItem::isSafeForDistribution).toList());
     }
 
-    /** Returns claimed and on-route batches. */
+    // Returns claimed and on-route batches.
     public List<FoodItem> activeDeliveries() {
         return withStatus(FoodItem.CLAIMED, FoodItem.ON_ROUTE);
     }
 
-    /** Claims all or part of a batch for a recipient. */
+    // Claims all or part of a batch for a recipient.
     public void claim(String id, String recipient, int amount) throws InvalidInputException {
         FoodItem item = require(id, FoodItem.AVAILABLE, "That batch is no longer available.");
         checkAmount(item, amount);
@@ -57,7 +57,7 @@ public final class DispatchManager {
         store.save();
     }
 
-    /** Assigns a volunteer to a claimed batch. */
+    // Assigns a volunteer to a claimed batch.
     public void assignVolunteer(String id, String volunteer) throws InvalidInputException {
         FoodItem item = require(id, FoodItem.CLAIMED, "Select a CLAIMED batch first.");
         item.setVolunteer(validation.text("Volunteer name", volunteer));
@@ -65,23 +65,23 @@ public final class DispatchManager {
         store.save();
     }
 
-    /** Marks an on-route batch as delivered. */
+    // Marks an on-route batch as delivered.
     public void markDelivered(String id) throws InvalidInputException {
         require(id, FoodItem.ON_ROUTE, "Select an ON ROUTE delivery.").setStatus(FoodItem.DELIVERED);
         store.save();
     }
 
-    /** Returns how many unreadable lines were skipped while loading. */
+    // Returns how many unreadable lines were skipped while loading.
     public int skippedRecords() {
         return store.skipped();
     }
 
-    /** Returns the batches that have any of the given statuses. */
+    // Returns the batches that have any of the given statuses.
     private List<FoodItem> withStatus(String... statuses) {
         return inventory.stream().filter(i -> List.of(statuses).contains(i.getStatus())).toList();
     }
 
-    /** Rejects amounts that are not between 1 and the batch quantity. */
+    // Rejects amounts that are not between 1 and the batch quantity.
     private void checkAmount(FoodItem item, int amount) throws InvalidInputException {
         if (amount <= 0 || amount > item.getQuantity()) {
             throw new InvalidInputException("You can only take 1 to " + item.getQuantity()
@@ -89,7 +89,7 @@ public final class DispatchManager {
         }
     }
 
-    /** Moves part of a batch into a new batch. */
+    // Moves part of a batch into a new batch.
     private FoodItem splitOff(FoodItem item, int amount) {
         item.setQuantity(item.getQuantity() - amount);
         FoodItem part = item.copyWith(partId(item), amount);
@@ -97,7 +97,7 @@ public final class DispatchManager {
         return part;
     }
 
-    /** Finds a batch with the given status or throws the given message. */
+    // Finds a batch with the given status or throws the given message.
     private FoodItem require(String id, String status, String message) throws InvalidInputException {
         return inventory.stream()
                 .filter(i -> i.getBatchId().equals(id) && i.getStatus().equals(status))
@@ -105,19 +105,19 @@ public final class DispatchManager {
                 .orElseThrow(() -> new InvalidInputException(message));
     }
 
-    /** Creates the id of a claimed part from its parent, such as B001-1. */
+    // Creates the id of a claimed part from its parent, such as B001-1.
     private String partId(FoodItem item) {
         String root = rootId(item);
         long parts = inventory.stream().filter(i -> i.getBatchId().startsWith(root + "-")).count();
         return root + "-" + (parts + 1);
     }
 
-    /** Returns the id without the part suffix (B001-2 becomes B001). */
+    // Returns the id without the part suffix (B001-2 becomes B001).
     private String rootId(FoodItem item) {
         return item.getBatchId().split("-")[0];
     }
 
-    /** Creates the next batch id (B001, B002, ...), ignoring the -1, -2 suffixes of claimed parts. */
+    // Creates the next batch id (B001, B002, ...), ignoring the -1, -2 suffixes of claimed parts.
     private String newId() {
         int max = inventory.stream()
                 .map(i -> rootId(i).replaceAll("\\D", ""))

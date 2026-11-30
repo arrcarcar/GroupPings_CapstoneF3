@@ -16,7 +16,7 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Owns the screen flow: history, titles, window sizes, and logout whenever a public screen is shown. */
+// Owns the screen flow: history, titles, window sizes, and logout whenever a public screen is shown.
 public class NavigationManager {
     private static final Dimension NORMAL = new Dimension(600, 400);
     private static final Dimension WIDE = new Dimension(780, 520);
@@ -35,7 +35,7 @@ public class NavigationManager {
     private final Set<JPanel> wideWindows = new HashSet<>();
     private Screen current;
 
-    /** Remembers the frame, root panel and home window. */
+    // Remembers the frame, root panel and home window.
     public NavigationManager(JFrame frame, JPanel root, String appTitle, JPanel homeWindow, Runnable onPublicScreen) {
         this.frame = frame;
         this.root = root;
@@ -44,22 +44,22 @@ public class NavigationManager {
         this.onPublicScreen = onPublicScreen;
     }
 
-    /** Registers every window the app can show. */
+    // Registers every window the app can show.
     public void register(JPanel... windows) {
         panels.add(windows);
     }
 
-    /** Marks windows where nobody is logged in. */
+    // Marks windows where nobody is logged in.
     public void markPublic(JPanel... windows) {
         publicWindows.addAll(Arrays.asList(windows));
     }
 
-    /** Marks windows that need the larger frame size. */
+    // Marks windows that need the larger frame size.
     public void markWide(JPanel... windows) {
         wideWindows.addAll(Arrays.asList(windows));
     }
 
-    /** Builds the Navigate menu (Back, Back to Welcome) so every screen can be left without extra form buttons. */
+    // Builds the Navigate menu (Back, Back to Welcome) so every screen can be left without extra form buttons.
     public JMenuBar menuBar() {
         JMenuItem back = new JMenuItem("Back");
         back.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.ALT_DOWN_MASK));
@@ -75,7 +75,7 @@ public class NavigationManager {
         return bar;
     }
 
-    /** Shows a window and remembers the previous one for Back. */
+    // Shows a window and remembers the previous one for Back.
     public void go(JPanel window, String subtitle) {
         if (current != null && current.window() != window) {
             history.push(current);
@@ -83,14 +83,14 @@ public class NavigationManager {
         display(new Screen(window, subtitle));
     }
 
-    /** Returns to the previous window. */
+    // Returns to the previous window.
     public void back() {
         if (!history.isEmpty()) {
             display(history.pop());
         }
     }
 
-    /** Clears the history and shows the welcome window. */
+    // Clears the history and shows the welcome window.
     public void home() {
         history.clear();
         display(new Screen(homeWindow, "Welcome"));

@@ -13,7 +13,7 @@ class RecipientScreen {
     private final FoodTableModel volume = FoodTableModel.pickup();
     private final PanelManager tables = new PanelManager();
 
-    /** Builds the recipient pick-up behaviour. */
+    // Builds the recipient pick-up behaviour.
     RecipientScreen(App app) {
         this.app = app;
         setUpTable(app.urgencyTable, urgency);
@@ -22,7 +22,7 @@ class RecipientScreen {
         bindListeners();
     }
 
-    /** Connects the dropdown and buttons. */
+    // Connects the dropdown and buttons.
     private void bindListeners() {
         app.recipientTableCB.setModel(new DefaultComboBoxModel<>(DispatchStrategy.NAMES));
         app.recipientTableCB.addActionListener(e -> showTable());
@@ -30,7 +30,7 @@ class RecipientScreen {
         app.ClaimButton.addActionListener(e -> app.dialogs.guard(this::claim));
     }
 
-    /** Binds a table to its model and adds the Take spinner column. */
+    // Binds a table to its model and adds the Take spinner column.
     private void setUpTable(JTable table, FoodTableModel model) {
         model.bindTo(table, 50, 150, 50, 110, 70, 170, 80);
         SpinnerEditor spinner = new SpinnerEditor(2);
@@ -39,7 +39,7 @@ class RecipientScreen {
         table.setRowHeight(26);
     }
 
-    /** Saves the establishment and opens the pick-up screen. */
+    //Saves the establishment and opens the pick-up screen.
     private void open() {
         app.accounts.setEstablishment((String) app.recipientCB.getSelectedItem());
         refresh();
@@ -47,18 +47,18 @@ class RecipientScreen {
         app.nav.go(app.mainRecipientWindow, "Pick Up - " + app.accounts.current().getDisplayName());
     }
 
-    /** Shows the urgency or volume table. */
+    //Shows the urgency or volume table.
     private void showTable() {
         tables.show(app.recipientTableCB.getSelectedIndex() == 0 ? app.urgencyTablePanel : app.volumeTablePanel);
     }
 
-    /** Reloads both pick-up tables. */
+    //Reloads both pick-up tables.
     private void refresh() {
         urgency.setItems(app.dispatch.available(DispatchStrategy.of(0)));
         volume.setItems(app.dispatch.available(DispatchStrategy.of(1)));
     }
 
-    /** Claims every item with a Take quantity above zero. */
+    // Claims every item with a Take quantity above zero.
     private void claim() throws InvalidInputException {
         boolean byUrgency = app.recipientTableCB.getSelectedIndex() == 0;
         stopEditing(byUrgency ? app.urgencyTable : app.volumeTable);
@@ -74,14 +74,14 @@ class RecipientScreen {
         }
     }
 
-    /** Commits a spinner that is still being edited. */
+    // Commits a spinner that is still being edited.
     private void stopEditing(JTable table) {
         if (table.isEditing()) {
             table.getCellEditor().stopCellEditing();
         }
     }
 
-    /** Claims each picked batch for the logged-in recipient. */
+    // Claims each picked batch for the logged-in recipient.
     private void claimAll(Map<String, Integer> picks) throws InvalidInputException {
         for (Map.Entry<String, Integer> pick : picks.entrySet()) {
             app.dispatch.claim(pick.getKey(), app.accounts.current().getUsername(), pick.getValue());

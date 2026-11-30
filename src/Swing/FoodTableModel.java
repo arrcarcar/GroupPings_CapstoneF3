@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/** [PATTERN: Adapter - Structural] Adapts a List<FoodItem> (adaptee) to the TableModel interface (target) that JTable expects. */
+// [PATTERN: Adapter - Structural] Adapts a List<FoodItem> (adaptee) to the TableModel interface (target) that JTable expects.
 public class FoodTableModel extends AbstractTableModel {
     private record Column(String name, Function<FoodItem, Object> value) {
     }
@@ -31,28 +31,28 @@ public class FoodTableModel extends AbstractTableModel {
     private List<FoodItem> items = List.of();
     private int[] take = new int[0];
 
-    /** Creates a model with the given columns. */
+    // Creates a model with the given columns.
     private FoodTableModel(boolean withTake, Column... columns) {
         this.withTake = withTake;
         this.columns = List.of(columns);
     }
 
-    /** Model for the dispatch feed. */
+    //Model for the dispatch feed.
     public static FoodTableModel feed() {
         return new FoodTableModel(false, ID, FOOD, QTY, TYPE, HOURS, DONOR);
     }
 
-    /** Model for active deliveries. */
+    // Model for active deliveries.
     public static FoodTableModel active() {
         return new FoodTableModel(false, ID, FOOD, QTY, RECIPIENT, VOLUNTEER, STATUS);
     }
 
-    /** Model for the recipient pick-up table, with a Take column. */
+    // Model for the recipient pick-up table, with a Take column.
     public static FoodTableModel pickup() {
         return new FoodTableModel(true, ID, FOOD, QTY, TYPE, HOURS, DONOR);
     }
 
-    /** Attaches this model to a JTable and sets column widths. */
+    // Attaches this model to a JTable and sets column widths.
     public void bindTo(JTable table, int... widths) {
         table.setModel(this);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -63,14 +63,14 @@ public class FoodTableModel extends AbstractTableModel {
         }
     }
 
-    /** Replaces the shown items and resets the Take quantities. */
+    // Replaces the shown items and resets the Take quantities.
     public void setItems(List<FoodItem> newItems) {
         items = List.copyOf(newItems);
         take = new int[items.size()];
         fireTableDataChanged();
     }
 
-    /** Returns the item in the selected row or throws. */
+    // Returns the item in the selected row or throws.
     public FoodItem selected(JTable table) throws InvalidInputException {
         int row = table.getSelectedRow();
         if (row < 0) {
@@ -89,43 +89,43 @@ public class FoodTableModel extends AbstractTableModel {
         return picks;
     }
 
-    /** Returns the number of items. */
+    // Returns the number of items.
     @Override
     public int getRowCount() {
         return items.size();
     }
 
-    /** Returns the number of columns, including Take when used. */
+    //Returns the number of columns, including Take when used.
     @Override
     public int getColumnCount() {
         return columns.size() + (withTake ? 1 : 0);
     }
 
-    /** Returns a column title. */
+    // Returns a column title.
     @Override
     public String getColumnName(int col) {
         return col < columns.size() ? columns.get(col).name() : "Take";
     }
 
-    /** Returns Integer for the Take column. */
+    // Returns Integer for the Take column.
     @Override
     public Class<?> getColumnClass(int col) {
         return col < columns.size() ? Object.class : Integer.class;
     }
 
-    /** Only the Take column can be edited. */
+    // Only the Take column can be edited.
     @Override
     public boolean isCellEditable(int row, int col) {
         return col >= columns.size();
     }
 
-    /** Returns the cell value from the item or the Take array. */
+    // Returns the cell value from the item or the Take array.
     @Override
     public Object getValueAt(int row, int col) {
         return col < columns.size() ? columns.get(col).value().apply(items.get(row)) : take[row];
     }
 
-    /** Stores a typed Take quantity. */
+    // Stores a typed Take quantity.
     @Override
     public void setValueAt(Object value, int row, int col) {
         take[row] = (Integer) value;

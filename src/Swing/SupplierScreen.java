@@ -12,7 +12,7 @@ class SupplierScreen {
     private final FoodTableModel feed = FoodTableModel.feed();
     private final FoodTableModel active = FoodTableModel.active();
 
-    /** Builds the supplier dashboard behaviour. */
+    // Builds the supplier dashboard behaviour.
     SupplierScreen(App app) {
         this.app = app;
         bindTables();
@@ -21,13 +21,13 @@ class SupplierScreen {
         updateLabels();
     }
 
-    /** Attaches the feed and active tables to their models. */
+    //Attaches the feed and active tables to their models.
     private void bindTables() {
         feed.bindTo(app.feedTable, 50, 150, 50, 110, 70, 170);
         active.bindTo(app.activeTable, 50, 150, 50, 170, 120, 90);
     }
 
-    /** Fills the food type and strategy dropdowns. */
+    // Fills the food type and strategy dropdowns.
     private void bindDropdowns() {
         app.foodTypeCB.setModel(new DefaultComboBoxModel<>(new String[]{"Perishable", "Non-perishable"}));
         app.strategyCB.setModel(new DefaultComboBoxModel<>(DispatchStrategy.NAMES));
@@ -38,7 +38,7 @@ class SupplierScreen {
         });
     }
 
-    /** Connects the dashboard buttons to their actions. */
+    // Connects the dashboard buttons to their actions.
     private void bindButtons() {
         app.supplierConfirm.addActionListener(e -> open());
         app.btnAddSurplus.addActionListener(e -> app.dialogs.guard(this::addSurplus));
@@ -47,7 +47,7 @@ class SupplierScreen {
         app.btnDelivered.addActionListener(e -> app.dialogs.guard(this::deliver));
     }
 
-    /** Saves the establishment and opens the dashboard. */
+    // Saves the establishment and opens the dashboard.
     private void open() {
         app.accounts.setEstablishment((String) app.supplierCB.getSelectedItem());
         clearForm();
@@ -57,7 +57,7 @@ class SupplierScreen {
         app.nav.go(app.dashboardWindow, "Dashboard - " + app.accounts.current().getDisplayName());
     }
 
-    /** Adds the food typed in the Donor Portal form. */
+    // Adds the food typed in the Donor Portal form.
     private void addSurplus() throws InvalidInputException {
         app.dispatch.addFoodItem(isPerishable(), app.txtFoodName.getText(), app.txtQuantity.getText(),
                 app.txtExpiry.getText(), app.chkFlag.isSelected(), app.accounts.current().getDisplayName());
@@ -66,31 +66,31 @@ class SupplierScreen {
         refresh();
     }
 
-    /** Assigns the typed volunteer to the selected delivery. */
+    // Assigns the typed volunteer to the selected delivery.
     private void assign() throws InvalidInputException {
         app.dispatch.assignVolunteer(active.selected(app.activeTable).getBatchId(), app.txtVolunteer.getText());
         app.txtVolunteer.setText("");
         refresh();
     }
 
-    /** Marks the selected delivery as delivered. */
+    // Marks the selected delivery as delivered.
     private void deliver() throws InvalidInputException {
         app.dispatch.markDelivered(active.selected(app.activeTable).getBatchId());
         refresh();
     }
 
-    /** Reloads both dashboard tables. */
+    // Reloads both dashboard tables.
     private void refresh() {
         feed.setItems(app.dispatch.available());
         active.setItems(app.dispatch.activeDeliveries());
     }
 
-    /** Tells whether Perishable is selected. */
+    //Tells whether Perishable is selected.
     private boolean isPerishable() {
         return app.foodTypeCB.getSelectedIndex() == 0;
     }
 
-    /** Changes the form labels to match the food type. */
+    // Changes the form labels to match the food type.
     private void updateLabels() {
         boolean perishable = isPerishable();
         app.lblExpiry.setText(perishable ? "Hours until expiration" : "Days until best-before");
@@ -98,7 +98,7 @@ class SupplierScreen {
         app.chkFlag.setSelected(!perishable);
     }
 
-    /** Resets the Donor Portal form. */
+    // Resets the Donor Portal form.
     private void clearForm() {
         app.foodTypeCB.setSelectedIndex(0);
         for (JTextField field : List.of(app.txtFoodName, app.txtQuantity, app.txtExpiry)) {

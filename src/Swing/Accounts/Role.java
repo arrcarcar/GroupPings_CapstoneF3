@@ -6,12 +6,12 @@ public enum Role {
 
     private final String label;
 
-    /** Stores the display label. */
+    // Stores the display label.
     Role(String label) {
         this.label = label;
     }
 
-    /** Returns the display label. */
+    // Returns the display label.
     public String label() {
         return label;
     }

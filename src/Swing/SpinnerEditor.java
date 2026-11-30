@@ -15,7 +15,7 @@ import javax.swing.text.DefaultFormatter;
 import java.awt.Component;
 import java.text.ParseException;
 
-/** [PATTERN: Adapter - Structural] Adapts a JSpinner to the TableCellEditor and TableCellRenderer interfaces. */
+//[PATTERN: Adapter - Structural] Adapts a JSpinner to the TableCellEditor and TableCellRenderer interfaces.
 public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor, TableCellRenderer {
     private final JSpinner renderSpinner = new JSpinner();
     private final JSpinner editSpinner = new JSpinner();
@@ -23,12 +23,12 @@ public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor
     private JTable editingTable;
     private int editingMax;
 
-    /** Remembers which column holds the available quantity. */
+    // Remembers which column holds the available quantity.
     public SpinnerEditor(int qtyColumn) {
         this.qtyColumn = qtyColumn;
     }
 
-    /** Limits a spinner to 0 up to the available quantity. */
+    // Limits a spinner to 0 up to the available quantity.
     private int prepare(JSpinner spinner, JTable table, Object value, int row) {
         int available = (Integer) table.getModel().getValueAt(table.convertRowIndexToModel(row), qtyColumn);
         int current = value == null ? 0 : (Integer) value;
@@ -36,7 +36,7 @@ public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor
         return available;
     }
 
-    /** Returns the spinner used to draw a cell. */
+    // Returns the spinner used to draw a cell.
     @Override
     public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
                                                    boolean hasFocus, int row, int column) {
@@ -44,7 +44,7 @@ public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor
         return renderSpinner;
     }
 
-    /** Returns the spinner used to edit a cell. */
+    //Returns the spinner used to edit a cell.
     @Override
     public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
                                                  int row, int column) {
@@ -54,26 +54,26 @@ public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor
         return editSpinner;
     }
 
-    /** Warns while the user types a number that is too large. */
+    // Warns while the user types a number that is too large.
     private void watchTyping() {
         JFormattedTextField field = ((JSpinner.DefaultEditor) editSpinner.getEditor()).getTextField();
         ((DefaultFormatter) field.getFormatter()).setAllowsInvalid(true);
         field.getDocument().addDocumentListener(new DocumentListener() {
-            /** Checks the typed text after an insert. */
+            // Checks the typed text after an insert.
             @Override
             public void insertUpdate(DocumentEvent e) { checkTyped(field); }
 
-            /** Checks the typed text after a delete. */
+            //Checks the typed text after a delete.
             @Override
             public void removeUpdate(DocumentEvent e) { checkTyped(field); }
 
-            /** Checks the typed text after a change. */
+            // Checks the typed text after a change.
             @Override
             public void changedUpdate(DocumentEvent e) { checkTyped(field); }
         });
     }
 
-    /** Shows a warning and restores the last valid value. */
+    // Shows a warning and restores the last valid value.
     private void checkTyped(JFormattedTextField field) {
         String text = field.getText().trim();
         if (text.isEmpty() || text.equals("-")) {
@@ -93,18 +93,18 @@ public class SpinnerEditor extends AbstractCellEditor implements TableCellEditor
         }
     }
 
-    /** Shows the invalid quantity dialog. */
+    //Shows the invalid quantity dialog.
     private void showError(String message) {
         JOptionPane.showMessageDialog(editingTable, message, "Invalid Quantity", JOptionPane.ERROR_MESSAGE);
     }
 
-    /** Returns the chosen quantity. */
+    // Returns the chosen quantity.
     @Override
     public Object getCellEditorValue() {
         return editSpinner.getValue();
     }
 
-    /** Commits the spinner value or rejects bad input. */
+    // Commits the spinner value or rejects bad input.
     @Override
     public boolean stopCellEditing() {
         try {

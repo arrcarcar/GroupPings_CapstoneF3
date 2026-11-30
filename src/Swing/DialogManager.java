@@ -6,7 +6,7 @@ import Swing.Validation.InvalidInputException;
 import javax.swing.JOptionPane;
 import java.awt.Component;
 
-/** Shows all JOptionPane dialogs and turns exceptions into user messages. */
+//Shows all JOptionPane dialogs and turns exceptions into user messages.
 public class DialogManager {
     @FunctionalInterface
     public interface Action {
@@ -15,27 +15,27 @@ public class DialogManager {
 
     private final Component parent;
 
-    /** Remembers the window dialogs belong to. */
+    // Remembers the window dialogs belong to.
     public DialogManager(Component parent) {
         this.parent = parent;
     }
 
-    /** Shows an information dialog. */
+    // Shows an information dialog.
     public void info(String title, String message) {
         JOptionPane.showMessageDialog(parent, message, title, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** Shows a warning dialog. */
+    // Shows a warning dialog.
     public void warn(String title, String message) {
         JOptionPane.showMessageDialog(parent, message, title, JOptionPane.WARNING_MESSAGE);
     }
 
-    /** Shows an error dialog. */
+    // Shows an error dialog.
     public void error(String title, String message) {
         JOptionPane.showMessageDialog(parent, message, title, JOptionPane.ERROR_MESSAGE);
     }
 
-    /** Runs an action and shows a dialog if it fails. */
+    // Runs an action and shows a dialog if it fails.
     public void guard(Action action) {
         try {
             action.run();

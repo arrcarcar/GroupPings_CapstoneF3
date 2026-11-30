@@ -16,7 +16,7 @@ class AuthScreen {
     private final JPasswordField signUpPass;
     private Role role = Role.SUPPLIER;
 
-    /** Connects the role, log in and sign up buttons. */
+    //Connects the role, log in and sign up buttons.
     AuthScreen(App app) {
         this.app = app;
         loginUser = app.LogUsernameBtn;
@@ -31,44 +31,44 @@ class AuthScreen {
         app.createAccBtn.addActionListener(e -> app.dialogs.guard(this::signUp));
     }
 
-    /** Remembers the chosen role and opens the log in window. */
+    // Remembers the chosen role and opens the log in window.
     private void chooseRole(Role chosen) {
         role = chosen;
         showLogin();
     }
 
-    /** Clears the log in fields and shows the log in window. */
+    //Clears the log in fields and shows the log in window.
     private void showLogin() {
         clearLogin();
         app.nav.go(app.loginWindow, role.label() + " Log In");
     }
 
-    /** Clears the sign up fields and opens the sign up window. */
+    // Clears the sign up fields and opens the sign up window.
     private void showSignUp() {
         clearSignUp();
         app.nav.go(app.createAccountWindow, role.label() + " Sign Up");
     }
 
-    /** Empties the log in fields. */
+    // Empties the log in fields.
     private void clearLogin() {
         loginUser.setText("");
         loginPass.setText("");
     }
 
-    /** Empties the sign up fields. */
+    // Empties the sign up fields.
     private void clearSignUp() {
         signUpUser.setText("");
         signUpPass.setText("");
     }
 
-    /** Logs in and opens the establishment window. */
+    // Logs in and opens the establishment window.
     private void logIn() throws InvalidInputException {
         Account account = app.accounts.logIn(role, loginUser.getText(), new String(loginPass.getPassword()));
         clearLogin();
         openEstablishment(account);
     }
 
-    /** Opens the establishment window that matches the role. */
+    // Opens the establishment window that matches the role.
     private void openEstablishment(Account account) {
         boolean supplier = role == Role.SUPPLIER;
         JComboBox<String> establishments = supplier ? app.supplierCB : app.recipientCB;
@@ -76,7 +76,7 @@ class AuthScreen {
         app.nav.go(supplier ? app.supplierWindow : app.recipientWindow, role.label() + " - " + account.getUsername());
     }
 
-    /** Creates an account and returns to log in. */
+    //Creates an account and returns to log in.
     private void signUp() throws InvalidInputException {
         app.accounts.register(role, signUpUser.getText(), new String(signUpPass.getPassword()));
         app.dialogs.info("Account Created", "Your " + role.label() + " account is ready. You can log in now.");
