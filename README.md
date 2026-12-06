@@ -16,7 +16,7 @@ DonatEAT is a Java Swing desktop app that connects food **suppliers** (restauran
 - Perishable and non-perishable food with their own safety rules.
 - Dispatch feed ordered by urgency (shortest expiry) or volume (highest quantity).
 - Recipient window with two tabs: **Available For Pick up** (with a quantity spinner to take part of a batch) and **Delivery Status** (to track claimed items, assign volunteers, and confirm delivery).
-- Two-sided pickup and delivery handoff (`AVAILABLE` > `REQUEST` > `ON ROUTE` > `PICKED UP` > `DELIVERED`): recipients assign a volunteer, suppliers confirm pickup (removing the batch from Active Deliveries), and recipients mark picked-up batches as delivered.
+- Two-sided pickup and delivery handoff (`AVAILABLE` > `REQUEST` > `ON ROUTE` > `PICKED UP` > `DELIVERED`): recipients claim food and assign a volunteer, suppliers confirm the volunteer's pickup, and recipients confirm final receipt. Completed deliveries are removed from the active delivery tables.
 - Validation and error dialogs (`JOptionPane`) for every user action.
 - Inventory and accounts saved to text files, with safe saving and automatic backups.
 
@@ -147,7 +147,7 @@ Perishable,B001,Pan de sal,27,sunrise (Bakery),5,false,AVAILABLE,-,-
 | Username taken | Invalid Input | That username is already taken. |
 | Wrong credentials or wrong role | Invalid Input | Wrong username or password. / That is a Supplier (or Recipient) account... |
 | Quantity or expiry not a whole number, or 0 or less | Invalid Input | `<Field> must be a whole number!` / `must be greater than zero!` |
-| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a CLAIMED batch first. / Select an ON ROUTE delivery. / Wait for the supplier to mark this as PICKED UP first. |
+| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a REQUEST batch first. / Select an ON ROUTE delivery. / Wait for the supplier to mark this as PICKED UP first. |
 | Batch already taken, or amount too large | Invalid Input | That batch is no longer available. / You can only take 1 to N of `<food>`. |
 | Nothing set in the Take column | Invalid Input | Set a quantity above 0 for at least one item in the Take column. |
 | Spinner number above what is available | Invalid Quantity | You cannot take more than what is available. |
@@ -191,7 +191,7 @@ java -cp "out;forms_rt.jar" Swing.App
 5. Back to Menu > Recipient > sign up > log in > Confirm. Claim with nothing set (error), with too much (error), then with a smaller amount; the remaining quantity drops.
 6. In the Recipient window, open the **Delivery Status** tab: the claimed batch appears as `REQUEST`. Select it, try **Assign Volunteer** with a blank name (error), then enter a volunteer name and click **Assign Volunteer** (status changes to `ON ROUTE`). Trying **Mark Delivered** now shows an error telling you to wait for pickup.
 7. Log in as the Supplier and open **Active Deliveries**: the `ON ROUTE` batch appears. Select it and click **Picked Up**; the row disappears from the supplier's table.
-8. Log back in as the Recipient and open **Delivery Status**: the batch now shows `PICKED UP`. Select it and click **Mark Delivered**; the row disappears and is saved as `DELIVERED`.
+8. Create another Supplier account and add a separate food batch. Log in as the first Supplier and verify that only their own deliveries appear in Active Deliveries. Confirm that they cannot mark another supplier's delivery as PICKED UP.
 9. Close and reopen the app: accounts and inventory are still there.
 
 ## 9. Project Structure
@@ -214,3 +214,6 @@ DonatEAT/
 
 - "Hours left" is a stored number; it does not count down in real time.
 - Data is local to one computer; there is no network or multi-user support.
+- There is no delivery history or completed donations log; delivered batches disappear from the active delivery tables.
+- Suppliers cannot edit or delete surplus food listings after adding them.
+- The Recipient screen has no on-screen Back to Menu or Logout button; users must use the Navigate menu bar to return to the Welcome screen.
