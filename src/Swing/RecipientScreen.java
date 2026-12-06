@@ -32,6 +32,7 @@ class RecipientScreen {
         app.ClaimButton.addActionListener(e -> app.dialogs.guard(this::claim));
         app.btnAssign.addActionListener(e -> app.dialogs.guard(this::assign));
         app.btnDelivered.addActionListener(e -> app.dialogs.guard(this::deliver));
+        app.logOutRecipientbtn.addActionListener(e -> app.nav.home());
     }
 
     // Binds a table to its model and adds the Take spinner column.
@@ -124,16 +125,20 @@ class RecipientScreen {
     private void assign() throws InvalidInputException {
         app.dispatch.assignVolunteer(
                 receive.selected(app.supplierDeliveryTable).getBatchId(),
-                app.txtVolunteer.getText()
+                app.txtVolunteer.getText(),
+                app.accounts.current().getUsername()
         );
+
         app.txtVolunteer.setText("");
         refresh();
     }
     // Marks the selected picked-up delivery as delivered.
     private void deliver() throws InvalidInputException {
         app.dispatch.markDelivered(
-                receive.selected(app.supplierDeliveryTable).getBatchId()
+                receive.selected(app.supplierDeliveryTable).getBatchId(),
+                app.accounts.current().getUsername()
         );
+
         refresh();
     }
 }

@@ -83,24 +83,62 @@ public final class DispatchManager {
     }
 
     // Assigns a volunteer to a claimed batch.
-    public void assignVolunteer(String id, String volunteer) throws InvalidInputException {
+    public void assignVolunteer(String id, String volunteer, String recipient) throws InvalidInputException {
+
         FoodItem item = require(id, FoodItem.CLAIMED, "Select a CLAIMED batch first.");
+
+        if (!recipient.equals(item.getClaimedBy())) {
+            throw new InvalidInputException(
+                    "You cannot assign a volunteer to another recipient's delivery."
+            );
+        }
+
         item.setVolunteer(validation.text("Volunteer name", volunteer));
         item.setStatus(FoodItem.ON_ROUTE);
         store.save();
     }
 
     // Marks a picked-up batch as delivered.
-    public void markDelivered(String id) throws InvalidInputException {
-        require(id, FoodItem.PICKED_UP, "Wait for the supplier to mark this as PICKED UP first.")
-                .setStatus(FoodItem.DELIVERED);
+    public void markDelivered(String id, String recipient)
+            throws InvalidInputException {
+
+        FoodItem item = require(
+                id,
+                FoodItem.PICKED_UP,
+                "Wait for the supplier to mark this as PICKED UP first."
+        );
+
+        if (!recipient.equals(item.getClaimedBy())) {
+            throw new InvalidInputException(
+                    "You cannot mark another recipient's delivery as delivered."
+            );
+        }
+
+        item.setStatus(FoodItem.DELIVERED);
         store.save();
     }
 
     // Marks an on-route batch as picked up by the volunteer.
-    public void markPickedUp(String id) throws InvalidInputException {
-        require(id, FoodItem.ON_ROUTE, "Select an ON ROUTE delivery.")
-                .setStatus(FoodItem.PICKED_UP);
+    public void markPickedUp(String id, String supplierUsername)
+            throws InvalidInputException {
+
+        FoodItem item = require(
+                id,
+                FoodItem.ON_ROUTE,
+                "Select an ON ROUTE delivery."
+        );
+
+        String donor = item.getDonorName();
+
+        if (!donor.equals(supplierUsername)
+                && !donor.startsWith(supplierUsername + " (")) {
+
+            throw new InvalidInputException(
+                    "You cannot modify another supplier's product."
+            );
+        }
+
+        item.setStatus(FoodItem.PICKED_UP);
         store.save();
     }
 

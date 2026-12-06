@@ -34,6 +34,7 @@ public class App extends JFrame {
     JTabbedPane tabbedPane1;
     JTable supplierDeliveryTable;
     JButton btnPickUp;
+    JButton logOutRecipientbtn;
 
     //Builds the window, registers the panels and creates the three screens.
     App() {

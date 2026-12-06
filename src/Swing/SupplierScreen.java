@@ -90,22 +90,10 @@ class SupplierScreen {
         refresh();
     }
 
-    // Assigns the typed volunteer to the selected delivery.
-    private void assign() throws InvalidInputException {
-        app.dispatch.assignVolunteer(active.selected(app.activeTable).getBatchId(), app.txtVolunteer.getText());
-        app.txtVolunteer.setText("");
-        refresh();
-    }
-
-    // Marks the selected delivery as delivered.
-    private void deliver() throws InvalidInputException {
-        app.dispatch.markDelivered(active.selected(app.activeTable).getBatchId());
-        refresh();
-    }
-
     private void pickUp() throws InvalidInputException {
         app.dispatch.markPickedUp(
-                active.selected(app.activeTable).getBatchId()
+                active.selected(app.activeTable).getBatchId(),
+                app.accounts.current().getUsername()
         );
 
         refresh();
