@@ -16,13 +16,23 @@ public final class DispatchManager {
     private final List<FoodItem> inventory = store.all();
     private DispatchStrategy strategy = new UrgencyFirstStrategy();
 
-    // Validates the form values and adds a new batch to the inventory.
     public void addFoodItem(boolean perishable, String name, String quantity, String expiry,
                             boolean flag, String donor) throws InvalidInputException {
+
         String cleanName = validation.text("Food name", name);
         int qty = validation.positiveInt("Quantity", quantity);
         int exp = validation.positiveInt("Expiration value", expiry);
-        inventory.add(FoodFactory.create(newId(), perishable, cleanName, qty, donor, exp, flag));
+
+        if (perishable && exp <= 2) {
+            throw new InvalidInputException(
+                    "Perishable food must have more than 2 hours before expiration.\nFood may become unsafe to eat."
+            );
+        }
+
+        inventory.add(FoodFactory.create(
+                newId(), perishable, cleanName, qty, donor, exp, flag
+        ));
+
         store.save();
     }
 
