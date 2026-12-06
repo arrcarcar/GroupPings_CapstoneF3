@@ -15,6 +15,8 @@ public class App extends JFrame {
     final DispatchManager dispatch = new DispatchManager();
     final DialogManager dialogs = new DialogManager(this);
     NavigationManager nav;
+    SupplierScreen supplierScreen;
+    RecipientScreen recipientScreen;
 
     JPanel pnlMain, selectWindow, loginWindow, createAccountWindow, supplierWindow, recipientWindow;
     JPanel dashboardWindow, mainRecipientWindow, urgencyTablePanel, volumeTablePanel;
@@ -43,9 +45,9 @@ public class App extends JFrame {
                 dashboardWindow, mainRecipientWindow);
         nav.markPublic(selectWindow, loginWindow, createAccountWindow);
         nav.markWide(dashboardWindow, mainRecipientWindow);
+        supplierScreen = new SupplierScreen(this);
+        recipientScreen = new RecipientScreen(this);
         new AuthScreen(this);
-        new SupplierScreen(this);
-        new RecipientScreen(this);
         wireBackButtons();
         nav.home();
         setVisible(true);

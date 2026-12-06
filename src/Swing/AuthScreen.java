@@ -62,19 +62,45 @@ class AuthScreen {
     }
 
     // Logs in and opens the establishment window.
+
+    // Logs in and checks whether the account already has an establishment.
     private void logIn() throws InvalidInputException {
-        Account account = app.accounts.logIn(role, loginUser.getText(), new String(loginPass.getPassword()));
+        Account account = app.accounts.logIn(
+                role,
+                loginUser.getText(),
+                new String(loginPass.getPassword())
+        );
+
         clearLogin();
         openEstablishment(account);
     }
 
-    // Opens the establishment window that matches the role.
+    // Checks the saved establishment before deciding which screen to show.
     private void openEstablishment(Account account) {
-        boolean supplier = role == Role.SUPPLIER;
-        JComboBox<String> establishments = supplier ? app.supplierCB : app.recipientCB;
-        establishments.setSelectedItem(account.getEstablishment());
-        app.nav.go(supplier ? app.supplierWindow : app.recipientWindow, role.label() + " - " + account.getUsername());
+
+        // No establishment yet: show the selection screen.
+        if (account.getEstablishment() == null
+                || account.getEstablishment().isBlank()) {
+
+            if (account.getRole() == Role.SUPPLIER) {
+                app.nav.go(app.supplierWindow,
+                        "Supplier - " + account.getUsername());
+            } else {
+                app.nav.go(app.recipientWindow,
+                        "Recipient - " + account.getUsername());
+            }
+
+            return;
+        }
+
+        // Establishment already exists: load it and skip selection.
+        if (account.getRole() == Role.SUPPLIER) {
+            app.supplierScreen.openSavedEstablishment();
+        } else {
+            app.recipientScreen.openSavedEstablishment();
+        }
     }
+
 
     //Creates an account and returns to log in.
     private void signUp() throws InvalidInputException {

@@ -7,11 +7,10 @@ public abstract class Account implements CsvRecord {
     private final String passwordHash;
     private String establishment;
 
-    // Creates an account with its stored password hash and establishment.
     protected Account(String username, String passwordHash, String establishment) {
         this.username = username;
         this.passwordHash = passwordHash;
-        this.establishment = establishment;
+        this.establishment = establishment == null ? "" : establishment;
     }
 
     // Returns this account's role.
@@ -19,7 +18,9 @@ public abstract class Account implements CsvRecord {
 
     // Returns the username plus establishment for display.
     public String getDisplayName() {
-        return establishment.isEmpty() ? username : username + " (" + establishment + ")";
+        return establishment.isBlank()
+                ? username
+                : username + " (" + establishment + ")";
     }
 
     // Returns this account as one line of accounts.txt.
@@ -35,5 +36,7 @@ public abstract class Account implements CsvRecord {
     // Returns the saved establishment.
     public String getEstablishment() { return establishment; }
     // Sets the establishment.
-    public void setEstablishment(String establishment) { this.establishment = establishment; }
+    public void setEstablishment(String establishment) {
+        this.establishment = establishment == null ? "" : establishment;
+    }
 }

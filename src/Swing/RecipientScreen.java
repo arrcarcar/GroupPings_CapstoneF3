@@ -43,13 +43,36 @@ class RecipientScreen {
         table.setRowHeight(26);
     }
 
-    //Saves the establishment and opens the pick-up screen.
+
+    // Saves the newly selected establishment, then opens the pick-up screen.
     private void open() {
-        app.accounts.setEstablishment((String) app.recipientCB.getSelectedItem());
+        app.accounts.setEstablishment(
+                (String) app.recipientCB.getSelectedItem()
+        );
+
+        showRecipientScreen();
+    }
+
+    // Loads the saved establishment without saving it again.
+    void openSavedEstablishment() {
+        app.recipientCB.setSelectedItem(
+                app.accounts.current().getEstablishment()
+        );
+
+        showRecipientScreen();
+    }
+
+    // Common pick-up screen opening process.
+    private void showRecipientScreen() {
         refresh();
         showTable();
-        app.nav.go(app.mainRecipientWindow, "Pick Up - " + app.accounts.current().getDisplayName());
+
+        app.nav.go(
+                app.mainRecipientWindow,
+                "Pick Up - " + app.accounts.current().getDisplayName()
+        );
     }
+
 
     //Shows the urgency or volume table.
     private void showTable() {

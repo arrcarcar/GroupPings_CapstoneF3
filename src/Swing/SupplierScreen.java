@@ -48,15 +48,38 @@ class SupplierScreen {
         app.btnPickUp.addActionListener(e -> app.dialogs.guard(this::pickUp));
     }
 
-    // Saves the establishment and opens the dashboard.
+
+    // Saves the newly selected establishment, then opens the dashboard.
     private void open() {
-        app.accounts.setEstablishment((String) app.supplierCB.getSelectedItem());
+        app.accounts.setEstablishment(
+                (String) app.supplierCB.getSelectedItem()
+        );
+
+        showDashboard();
+    }
+
+    // Loads the saved establishment without saving it again.
+    void openSavedEstablishment() {
+        app.supplierCB.setSelectedItem(
+                app.accounts.current().getEstablishment()
+        );
+
+        showDashboard();
+    }
+
+    // Common dashboard opening process.
+    private void showDashboard() {
         clearForm();
         app.txtVolunteer.setText("");
         app.dashboardTabs.setSelectedIndex(0);
         refresh();
-        app.nav.go(app.dashboardWindow, "Dashboard - " + app.accounts.current().getDisplayName());
+
+        app.nav.go(
+                app.dashboardWindow,
+                "Dashboard - " + app.accounts.current().getDisplayName()
+        );
     }
+
 
     // Adds the food typed in the Donor Portal form.
     private void addSurplus() throws InvalidInputException {
