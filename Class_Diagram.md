@@ -204,7 +204,7 @@ classDiagram
         +markPickedUp(String id) void
         +markDelivered(String id) void
         +skippedRecords() int
-        -withStatus(String statuses) List~FoodItem~
+        -withStatus(String... statuses): List<FoodItem>
         -checkAmount(FoodItem item, int amount) void
         -splitOff(FoodItem item, int amount) FoodItem
         -require(String id, String status, String message) FoodItem
