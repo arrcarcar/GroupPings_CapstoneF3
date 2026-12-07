@@ -2,10 +2,14 @@ package Swing;
 
 import Swing.Dispatch.DispatchStrategy;
 import Swing.Validation.InvalidInputException;
+import Swing.Foods.FoodItem;
 
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+
 import java.util.Map;
+import java.util.List;
 
 class RecipientScreen {
     private final App app;
@@ -20,8 +24,10 @@ class RecipientScreen {
         setUpTable(app.urgencyTable, urgency);
         setUpTable(app.volumeTable, volume);
         receive.bindTo(app.supplierDeliveryTable, 50, 150, 50, 150, 100);
+        app.supplierDeliveryTable.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         tables.add(app.urgencyTablePanel, app.volumeTablePanel);
         bindListeners();
+
     }
 
     // Connects the dropdown and buttons.
@@ -121,23 +127,49 @@ class RecipientScreen {
         }
     }
 
-    // Assigns the typed volunteer to the selected delivery.
+
+    // Assigns the same volunteer to all selected deliveries.
     private void assign() throws InvalidInputException {
-        app.dispatch.assignVolunteer(
-                receive.selected(app.supplierDeliveryTable).getBatchId(),
-                app.txtVolunteer.getText(),
-                app.accounts.current().getUsername()
-        );
+
+        List<FoodItem> selected =
+                receive.selectedItems(app.supplierDeliveryTable);
+
+        String volunteer = app.txtVolunteer.getText();
+        String recipient = app.accounts.current().getUsername();
+
+        if (volunteer.trim().isEmpty()) {
+            throw new InvalidInputException(
+                    "Enter a volunteer name first."
+            );
+        }
+
+        for (FoodItem item : selected) {
+            app.dispatch.assignVolunteer(
+                    item.getBatchId(),
+                    volunteer,
+                    recipient
+            );
+        }
 
         app.txtVolunteer.setText("");
         refresh();
     }
+
     // Marks the selected picked-up delivery as delivered.
+    // Marks all selected deliveries as delivered.
     private void deliver() throws InvalidInputException {
-        app.dispatch.markDelivered(
-                receive.selected(app.supplierDeliveryTable).getBatchId(),
-                app.accounts.current().getUsername()
-        );
+
+        List<FoodItem> selected =
+                receive.selectedItems(app.supplierDeliveryTable);
+
+        String recipient = app.accounts.current().getUsername();
+
+        for (FoodItem item : selected) {
+            app.dispatch.markDelivered(
+                    item.getBatchId(),
+                    recipient
+            );
+        }
 
         refresh();
     }

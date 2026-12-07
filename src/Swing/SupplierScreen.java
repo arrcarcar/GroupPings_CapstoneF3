@@ -6,6 +6,9 @@ import Swing.Validation.InvalidInputException;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JTextField;
 import java.util.List;
+import javax.swing.ListSelectionModel;
+import Swing.Foods.FoodItem;
+
 
 class SupplierScreen {
     private final App app;
@@ -26,7 +29,7 @@ class SupplierScreen {
     private void bindTables() {
         feed.bindTo(app.feedTable, 50, 150, 50, 110, 70, 170);
         active.bindTo(app.activeTable, 50, 150, 50, 170, 120, 90);
-
+        app.activeTable.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
     }
 
     // Fills the food type and strategy dropdowns.
@@ -90,20 +93,34 @@ class SupplierScreen {
         refresh();
     }
 
+
     private void pickUp() throws InvalidInputException {
-        app.dispatch.markPickedUp(
-                active.selected(app.activeTable).getBatchId(),
-                app.accounts.current().getUsername()
-        );
+
+        List<FoodItem> selected = active.selectedItems(app.activeTable);
+
+        String username = app.accounts.current().getUsername();
+
+        for (FoodItem item : selected) {
+            app.dispatch.markPickedUp(
+                    item.getBatchId(),
+                    username
+            );
+        }
 
         refresh();
     }
 
     // Reloads both dashboard tables.
     private void refresh() {
-        feed.setItems(app.dispatch.available());
-        active.setItems(app.dispatch.activeDeliveries());
+        String username = app.accounts.current().getUsername();
 
+        feed.setItems(
+                app.dispatch.availableForSupplier(username)
+        );
+
+        active.setItems(
+                app.dispatch.activeDeliveriesForSupplier(username)
+        );
     }
 
     //Tells whether Perishable is selected.

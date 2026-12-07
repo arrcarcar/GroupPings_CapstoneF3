@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-
+import java.util.ArrayList;
 // [PATTERN: Adapter - Structural] Adapts a List<FoodItem> (adaptee) to the TableModel interface (target) that JTable expects.
 public class FoodTableModel extends AbstractTableModel {
     private record Column(String name, Function<FoodItem, Object> value) {
@@ -82,6 +82,29 @@ public class FoodTableModel extends AbstractTableModel {
         }
         return items.get(table.convertRowIndexToModel(row));
     }
+    // Returns all selected deliveries.
+    public List<FoodItem> selectedItems(JTable table)
+            throws InvalidInputException {
+
+        int[] rows = table.getSelectedRows();
+
+        if (rows.length == 0) {
+            throw new InvalidInputException(
+                    "Select at least one delivery."
+            );
+        }
+
+        List<FoodItem> selected = new ArrayList<>();
+
+        for (int row : rows) {
+            selected.add(
+                    items.get(table.convertRowIndexToModel(row))
+            );
+        }
+
+        return selected;
+    }
+
 
     public Map<String, Integer> picks() {
         Map<String, Integer> picks = new LinkedHashMap<>();

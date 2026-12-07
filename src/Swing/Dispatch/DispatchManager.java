@@ -61,6 +61,50 @@ public final class DispatchManager {
         return withStatus(FoodItem.CLAIMED, FoodItem.ON_ROUTE);
     }
 
+
+    // Shows the logged-in supplier's available products first.
+    public List<FoodItem> availableForSupplier(String username) {
+        return sortForSupplier(
+                withStatus(FoodItem.AVAILABLE).stream()
+                        .filter(FoodItem::isSafeForDistribution)
+                        .toList(),
+                username
+        );
+    }
+
+    // Shows the logged-in supplier's deliveries first.
+    public List<FoodItem> activeDeliveriesForSupplier(String username) {
+        return sortForSupplier(
+                withStatus(FoodItem.CLAIMED, FoodItem.ON_ROUTE),
+                username
+        );
+    }
+    // Places the supplier's own products first, then other suppliers' products.
+    private List<FoodItem> sortForSupplier(
+            List<FoodItem> items,
+            String username
+    ) {
+        List<FoodItem> ownItems = items.stream()
+                .filter(item -> isOwnedBy(item, username))
+                .toList();
+
+        List<FoodItem> otherItems = items.stream()
+                .filter(item -> !isOwnedBy(item, username))
+                .toList();
+
+        return java.util.stream.Stream.concat(
+                strategy.sortAndMatch(ownItems).stream(),
+                strategy.sortAndMatch(otherItems).stream()
+        ).toList();
+    }
+
+    // Checks whether the food belongs to the logged-in supplier.
+    private boolean isOwnedBy(FoodItem item, String username) {
+        String donor = item.getDonorName();
+
+        return donor.equals(username)
+                || donor.startsWith(username + " (");
+    }
     // Returns active deliveries belonging to a specific recipient.
     public List<FoodItem> recipientDeliveries(String recipient) {
         return inventory.stream()
