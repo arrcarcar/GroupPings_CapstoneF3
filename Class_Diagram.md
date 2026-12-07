@@ -204,7 +204,7 @@ classDiagram
         +markDelivered(String id, String recipient) void
         +recipientDeliveries(String recipient) List~FoodItem~
         +skippedRecords() int
-        -withStatus(String... statuses): List<FoodItem>
+        -withStatus(String... statuses) List~FoodItem~
         -checkAmount(FoodItem item, int amount) void
         -splitOff(FoodItem item, int amount) FoodItem
         -require(String id, String status, String message) FoodItem
@@ -239,9 +239,9 @@ classDiagram
         -Set~JPanel~ wideWindows
         -Screen current
         +NavigationManager(JFrame frame, JPanel root, String appTitle, JPanel homeWindow, Runnable onPublicScreen)
-        +register(JPanel windows) void
-        +markPublic(JPanel windows) void
-        +markWide(JPanel windows) void
+        +register(JPanel... windows) void
+        +markPublic(JPanel... windows) void
+        +markWide(JPanel... windows) void
         +menuBar() JMenuBar
         +go(JPanel window, String subtitle) void
         +back() void
@@ -250,16 +250,23 @@ classDiagram
         -resize(Dimension size) void
     }
 
+
+    class Screen {
+        <<record>>
+        ~JPanel window
+        ~String subtitle
+    }
+
     class DialogManager {
         -Component parent
         +DialogManager(Component parent)
         +info(String title, String message) void
         +warn(String title, String message) void
         +error(String title, String message) void
-        +guard(DialogAction action) void
+        +guard(Action action) void
     }
 
-    class DialogAction {
+    class Action {
         <<interface>>
         +run() void
     }
@@ -289,6 +296,12 @@ classDiagram
         +selectedItems(JTable table) List~FoodItem~
     }
 
+    class Column {
+        <<record>>
+        ~String name
+        ~Function value
+    }
+
     class SpinnerEditor {
         <<Adapter>>
         -JSpinner renderSpinner
@@ -310,15 +323,19 @@ classDiagram
     class AuthScreen {
         -App app
         -Role role
+        -JTextField loginUser
+        -JPasswordField loginPass
+        -JTextField signUpUser
+        -JPasswordField signUpPass
         AuthScreen(App app)
         -chooseRole(Role chosen) void
         -showLogin() void
         -showSignUp() void
+        -clearLogin() void
+        -clearSignUp() void
         -logIn() void
         -signUp() void
         -openEstablishment(Account account) void
-        - clearLogin() void
-        - clearSignUp() void
     }
 
     class SupplierScreen {
@@ -327,14 +344,18 @@ classDiagram
         -FoodTableModel active
         -FoodTableModel receive
         SupplierScreen(App app)
+        -bindTables() void
+        -bindDropdowns() void
+        -bindButtons() void
         -open() void
+        ~openSavedEstablishment() void
+        -showDashboard() void
         -addSurplus() void
         -pickUp() void
         -refresh() void
+        -isPerishable() boolean
         -updateLabels() void
         -clearForm() void
-        +openSavedEstablishment() void
-        +showDashboard() void
     }
 
     class RecipientScreen {
@@ -347,7 +368,7 @@ classDiagram
         -bindListeners() void
         -setUpTable(JTable table, FoodTableModel model) void
         -open() void
-        +openSavedEstablishment() void
+        ~openSavedEstablishment() void
         -showRecipientScreen() void
         -showTable() void
         -refresh() void
@@ -365,6 +386,8 @@ classDiagram
         DispatchManager dispatch
         DialogManager dialogs
         NavigationManager nav
+        SupplierScreen supplierScreen
+        RecipientScreen recipientScreen
         App()
         -wireBackButtons() void
         -reportSkippedRecords() void
@@ -457,7 +480,9 @@ classDiagram
     RecipientScreen *-- FoodTableModel
     RecipientScreen ..> SpinnerEditor
     FoodTableModel o-- FoodItem
-    DialogManager *-- DialogAction : nested Action
+    NavigationManager *-- Screen
+    FoodTableModel *-- Column
+    DialogManager *-- Action : nested
     DialogManager ..> StorageException
     DialogManager ..> InvalidInputException
     AuthScreen ..> Role
