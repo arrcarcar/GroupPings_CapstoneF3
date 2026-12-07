@@ -107,7 +107,6 @@ class SupplierScreen {
                     username
             );
         }
-
         refresh();
     }
 

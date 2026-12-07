@@ -128,7 +128,7 @@ class RecipientScreen {
     }
 
 
-    // Assigns the same volunteer to all selected deliveries.
+    //Assigns the same volunteer to all selected deliveries.
     private void assign() throws InvalidInputException {
 
         List<FoodItem> selected =
