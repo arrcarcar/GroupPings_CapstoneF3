@@ -94,20 +94,33 @@ class SupplierScreen {
     }
 
 
-    // Marks all selected deliveries as picked up; the tables reload even if one of them fails.
+    // Marks every ON ROUTE row as picked up; other selected rows are skipped and reported.
     private void pickUp() throws InvalidInputException {
 
         List<FoodItem> selected = active.selectedItems(app.activeTable);
 
         String username = app.accounts.current().getUsername();
 
+        int skipped = 0;
+
         for (FoodItem item : selected) {
-            app.dispatch.markPickedUp(
-                    item.getBatchId(),
-                    username
+            try {
+                app.dispatch.markPickedUp(
+                        item.getBatchId(),
+                        username
+                );
+            } catch (InvalidInputException e) {
+                skipped++;
+            }
+        }
+
+        refresh();
+
+        if (skipped > 0) {
+            throw new InvalidInputException(
+                    skipped + " selected row(s) were skipped.\nOnly ON ROUTE deliveries can be marked as picked up."
             );
         }
-        refresh();
     }
 
 

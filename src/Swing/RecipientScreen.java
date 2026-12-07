@@ -143,16 +143,30 @@ class RecipientScreen {
             );
         }
 
+        int skipped = 0;
+
         for (FoodItem item : selected) {
-            app.dispatch.assignVolunteer(
-                    item.getBatchId(),
-                    volunteer,
-                    recipient
-            );
+            try {
+                app.dispatch.assignVolunteer(
+                        item.getBatchId(),
+                        volunteer,
+                        recipient
+                );
+            } catch (InvalidInputException e) {
+                skipped++;
+            }
         }
 
-        app.txtVolunteer.setText("");
+        if (skipped == 0) {
+            app.txtVolunteer.setText("");
+        }
         refresh();
+
+        if (skipped > 0) {
+            throw new InvalidInputException(
+                    skipped + " selected row(s) were skipped.\nA volunteer can only be assigned to REQUEST batches."
+            );
+        }
     }
 
 
@@ -166,13 +180,24 @@ class RecipientScreen {
 
         String recipient = app.accounts.current().getUsername();
 
+        int skipped = 0;
         for (FoodItem item : selected) {
-            app.dispatch.markDelivered(
-                    item.getBatchId(),
-                    recipient
-            );
+            try {
+                app.dispatch.markDelivered(
+                        item.getBatchId(),
+                        recipient
+                );
+            } catch (InvalidInputException e) {
+                skipped++;
+            }
         }
 
         refresh();
+
+        if (skipped > 0) {
+            throw new InvalidInputException(
+                    skipped + " selected row(s) were skipped.\nOnly PICKED UP batches can be marked as delivered."
+            );
+        }
     }
 }
