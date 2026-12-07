@@ -198,11 +198,11 @@ classDiagram
         +available(DispatchStrategy order) List~FoodItem~
         +supplierDeliveries() List~FoodItem~
         +activeDeliveries() List~FoodItem~
-        +recipientDeliveries(String recipient) List~FoodItem~
         +claim(String id, String recipient, int amount) void
-        +assignVolunteer(String id, String volunteer) void
-        +markPickedUp(String id) void
-        +markDelivered(String id) void
+        +assignVolunteer(String id, String volunteer, String recipient) void
+        +markPickedUp(String id, String supplierUsername) void
+        +markDelivered(String id, String recipient) void
+        +recipientDeliveries(String recipient) List~FoodItem~
         +skippedRecords() int
         -withStatus(String... statuses): List<FoodItem>
         -checkAmount(FoodItem item, int amount) void
@@ -211,12 +211,17 @@ classDiagram
         -partId(FoodItem item) String
         -rootId(FoodItem item) String
         -newId() String
+        +availableForSupplier(String username) List~FoodItem~
+        +activeDeliveriesForSupplier(String username) List~FoodItem~
+        -sortForSupplier(List~FoodItem~ items, String username) List~FoodItem~
+        -isOwnedBy(FoodItem item, String username) boolean
+        
     }
 
 %% ===== GUI (package Swing) =====
     class PanelManager {
         -List~JPanel~ panels
-        +add(JPanel newPanels) void
+        +add(JPanel... newPanels) void
         +show(JPanel target) void
     }
 
@@ -265,12 +270,12 @@ classDiagram
         -boolean withTake
         -List~FoodItem~ items
         -int[] take
-        -FoodTableModel(boolean withTake, Column columns)
+        -FoodTableModel(boolean withTake, Column... columns)
         +feed()$ FoodTableModel
         +active()$ FoodTableModel
         +receive()$ FoodTableModel
         +pickup()$ FoodTableModel
-        +bindTo(JTable table, int widths) void
+        +bindTo(JTable table, int... widths) void
         +setItems(List~FoodItem~ newItems) void
         +selected(JTable table) FoodItem
         +picks() Map~String,Integer~
@@ -281,6 +286,7 @@ classDiagram
         +isCellEditable(int row, int col) boolean
         +getValueAt(int row, int col) Object
         +setValueAt(Object value, int row, int col) void
+        +selectedItems(JTable table) List~FoodItem~
     }
 
     class SpinnerEditor {
@@ -311,6 +317,8 @@ classDiagram
         -logIn() void
         -signUp() void
         -openEstablishment(Account account) void
+        - clearLogin() void
+        - clearSignUp() void
     }
 
     class SupplierScreen {
@@ -322,11 +330,11 @@ classDiagram
         -open() void
         -addSurplus() void
         -pickUp() void
-        -assign() void
-        -deliver() void
         -refresh() void
         -updateLabels() void
         -clearForm() void
+        +openSavedEstablishment() void
+        +showDashboard() void
     }
 
     class RecipientScreen {
@@ -336,10 +344,15 @@ classDiagram
         -FoodTableModel receive
         -PanelManager tables
         RecipientScreen(App app)
+        -bindListeners() void
+        -setUpTable(JTable table, FoodTableModel model) void
         -open() void
+        +openSavedEstablishment() void
+        -showRecipientScreen() void
         -showTable() void
         -refresh() void
         -claim() void
+        -stopEditing(JTable table) void
         -claimAll(Map picks) void
         -assign() void
         -deliver() void
