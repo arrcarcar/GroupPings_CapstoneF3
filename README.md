@@ -103,7 +103,7 @@ Welcome  >  Log in  <>  Sign up
 ```
 - On the first login, the user selects an establishment. The selection is saved to their account and restored automatically on subsequent logins, allowing them to proceed directly to their dashboard.
 - `NavigationManager` keeps a history: **Back** returns to the previous screen, **Back to Menu** clears the history and returns to Welcome.
-- The log in, sign up and pick-up screens have no Back button in the form, so the **Navigate** menu in the window's menu bar works on every screen: *Back* (Alt+Left) and *Back to Welcome (log out)* (Ctrl+H, Cmd+H on Mac).
+- The log in and sign up screens have no Back button in the form, and the pick-up screen has a Log Out button. The **Navigate** menu in the window's menu bar works on every screen: *Back* (Alt+Left) and *Back to Welcome (log out)* (Ctrl+H, Cmd+H on Mac).
 - Welcome, Log in and Sign up are *public* screens: showing any of them logs the user out, so nobody stays logged in on them.
 - Fields are cleared when a screen is entered, and the tables are reloaded from the managers.
 - The window is resized only when the next screen needs a different size (normal 600x400, wide 780x520 for the dashboard and pick-up screens).
@@ -145,13 +145,18 @@ Perishable,B001,Pan de sal,27,sunrise (Bakery),5,false,AVAILABLE,-,-
 
 | Situation | Dialog | Message |
 | --- | --- | --- |
-| Blank username, food name or volunteer | Invalid Input | `<Field> cannot be left blank!` |
+| Blank username or food name | Invalid Input | `<Field> cannot be left blank!` |
+| Blank volunteer name | Invalid Input | Enter a volunteer name first. |
 | Comma in username, food name or volunteer | Invalid Input | `<Field> cannot contain commas!` |
 | Blank password | Invalid Input | Password cannot be left blank! |
 | Username taken | Invalid Input | That username is already taken. |
 | Wrong credentials or wrong role | Invalid Input | Wrong username or password. / That is a Supplier (or Recipient) account... |
 | Quantity or expiry not a whole number, or 0 or less | Invalid Input | `<Field> must be a whole number!` / `must be greater than zero!` |
-| No row selected, or row in the wrong status | Invalid Input | Select a row in the table first. / Select a REQUEST batch first. / Select an ON ROUTE delivery. / Wait for the supplier to mark this as PICKED UP first. |
+| No row selected | Invalid Input | Select a row in the table first. / Select at least one delivery. |
+| Row in the wrong status (single action) | Invalid Input | Select a CLAIMED batch first. / Select an ON ROUTE delivery. / Wait for the supplier to mark this as PICKED UP first. |
+| Some selected rows have the wrong status (multi-row action) | Invalid Input | N selected row(s) were skipped. Only ON ROUTE deliveries can be marked as picked up. (similar messages for REQUEST and PICKED UP) |
+| Another user's batch | Invalid Input | You cannot modify another supplier's product. / You cannot assign a volunteer to another recipient's delivery. / You cannot mark another recipient's delivery as delivered. |
+| Perishable food with 2 hours or less | Invalid Input | Perishable food must have more than 2 hours before expiration. |
 | Batch already taken, or amount too large | Invalid Input | That batch is no longer available. / You can only take 1 to N of `<food>`. |
 | Nothing set in the Take column | Invalid Input | Set a quantity above 0 for at least one item in the Take column. |
 | Spinner number above what is available | Invalid Quantity | You cannot take more than what is available. |
@@ -190,13 +195,13 @@ java -cp "out;forms_rt.jar" Swing.App
 
 1. Welcome > Supplier > Create an account (try a blank username, a comma, a blank password), then log in with a wrong and a right password.
 2. Pick an establishment and Confirm. The title reads `DonatEAT - Dashboard - username (Establishment)`. Press Back on the establishment screen: you land on Log in, logged out.
-3. Add Surplus with bad input (blank name, `abc`, `0`, `-1`) and with valid input. Food with 2 hours or less left is not listed.
+3. Add Surplus with bad input (blank name, `abc`, `0`, `-1`) and with valid input. Perishable food with 2 hours or less left is rejected with an error.
 4. Switch the dispatch strategy; the order changes.
 5. Back to Menu > Recipient > sign up > log in > Confirm. Claim with nothing set (error), with too much (error), then with a smaller amount; the remaining quantity drops.
 6. In the Recipient window, open the **Delivery Status** tab: the claimed batch appears as `REQUEST`. Select it, try **Assign Volunteer** with a blank name (error), then enter a volunteer name and click **Assign Volunteer** (status changes to `ON ROUTE`). Trying **Mark Delivered** now shows an error telling you to wait for pickup.
 7. Log in as the Supplier and open **Active Deliveries**: the `ON ROUTE` batch appears. Select it and click **Picked Up**; the row disappears from the supplier's table.
 8. Create another Supplier account and add a separate food batch. Log in using both Supplier accounts and verify that both can view products in the dispatch feed, but each supplier can only perform actions on their own products. Verify that Active Deliveries displays only the logged-in supplier's deliveries.
-9. Select an ON ROUTE delivery and click **Picked Up**. Verify that its status changes to `PICKED_UP` and it disappears from the supplier's Active Deliveries table, while remaining visible to the recipient.
+9. Select an ON ROUTE delivery and click **Picked Up**. Verify that its status changes to `PICKED UP` and it disappears from the supplier's Active Deliveries table, while remaining visible to the recipient.
 10. Close and reopen the application. Log in using both Supplier and Recipient accounts and verify that their previously selected establishments are restored.
 11. Select multiple deliveries and test volunteer assignment, pickup confirmation, and delivery confirmation. Include both valid and invalid rows. Verify that valid rows are processed, invalid rows are skipped, the number of skipped rows is reported, and the table refreshes afterward.
 
@@ -220,6 +225,6 @@ DonatEAT/
 
 - "Hours left" is a stored number; it does not count down in real time.
 - Data is local to one computer; there is no network or multi-user support.
-- There is no delivery history or completed donations log; delivered batches disappear from the active delivery tables.
+- There is no delivery history screen; delivered batches stay in `inventory.txt` but are no longer shown in the tables.
 - Suppliers cannot edit or delete surplus food listings after adding them.
-- The Recipient screen has no on-screen Back to Menu or Logout button; users must use the Navigate menu bar to return to the Welcome screen.
+
