@@ -94,6 +94,7 @@ class SupplierScreen {
     }
 
 
+    // Marks all selected deliveries as picked up; the tables reload even if one of them fails.
     private void pickUp() throws InvalidInputException {
 
         List<FoodItem> selected = active.selectedItems(app.activeTable);
@@ -109,6 +110,7 @@ class SupplierScreen {
 
         refresh();
     }
+
 
     // Reloads both dashboard tables.
     private void refresh() {

@@ -155,7 +155,9 @@ class RecipientScreen {
         refresh();
     }
 
-    // Marks the selected picked-up delivery as delivered.
+
+
+
     // Marks all selected deliveries as delivered.
     private void deliver() throws InvalidInputException {
 
