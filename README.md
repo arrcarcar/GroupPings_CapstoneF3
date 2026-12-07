@@ -16,9 +16,13 @@ DonatEAT is a Java Swing desktop app that connects food **suppliers** (restauran
 - Perishable and non-perishable food with their own safety rules.
 - Dispatch feed ordered by urgency (shortest expiry) or volume (highest quantity).
 - Recipient window with two tabs: **Available For Pick up** (with a quantity spinner to take part of a batch) and **Delivery Status** (to track claimed items, assign volunteers, and confirm delivery).
-- Two-sided pickup and delivery handoff (`AVAILABLE` > `REQUEST` > `ON ROUTE` > `PICKED UP` > `DELIVERED`): recipients claim food and assign a volunteer, suppliers confirm the volunteer's pickup, and recipients confirm final receipt. Completed deliveries are removed from the active delivery tables.
+- Two-sided pickup and delivery handoff (`AVAILABLE` → `REQUEST` → `ON ROUTE` → `PICKED UP` → `DELIVERED`): recipients claim food and assign a volunteer, suppliers confirm pickup of their own products, and recipients confirm final delivery. Picked-up deliveries leave the supplier's active list, while recipients can continue tracking them until delivery is confirmed.
 - Validation and error dialogs (`JOptionPane`) for every user action.
 - Inventory and accounts saved to text files, with safe saving and automatic backups.
+- Supplier product visibility and ownership: suppliers can view products from other suppliers, but can only perform supplier actions on their own products.
+- Supplier-specific active deliveries: each supplier sees only their own active deliveries, with their products prioritized in the dispatch feed.
+- Multi-Row Actions: Supports selecting multiple deliveries for volunteer assignment, pickup confirmation, and delivery confirmation. Valid rows are processed while invalid rows are skipped. The system reports how many selected rows were skipped and refreshes the table after processing.
+- Establishment persistence: the selected establishment is saved per account and automatically restored on subsequent logins.
 
 
 ## 3. What Design Patterns are Used?
@@ -66,9 +70,9 @@ The GUI talks only to the managers. Managers talk to the model and to the storag
 | | `PanelManager` | Registers panels and shows exactly one. |
 | | `DialogManager` | `info`, `warn`, `error`, and `guard(action)` which turns exceptions into dialogs. |
 | | `AuthScreen` | Role choice, log in, sign up. |
-| | `SupplierScreen` | Establishment confirm, Donor Portal, Pantry Dispatch Feed, and Active Deliveries (confirms `ON ROUTE` batches as `PICKED UP`). |
-| | `RecipientScreen` | Establishment confirm, pick-up tables with the Take column, and the Delivery Status tab (assigns volunteers and marks `PICKED UP` batches as `DELIVERED`). |
-| | `FoodTableModel` | Adapter for `JTable`: `feed()`, `active()`, `receive()`, `pickup()` presets, `bindTo`, `setItems`, `selected`, `picks`. |
+| | `SupplierScreen` | Establishment confirmation and restoration, Donor Portal, Pantry Dispatch Feed, and Active Deliveries. Displays products from other suppliers as view-only, prioritizes its own products, and allows suppliers to confirm pickup only for their own deliveries. |
+| | `RecipientScreen` | Establishment confirmation and restoration, Available For Pick Up and Delivery Status tabs. Handles food claiming, multi-row volunteer assignment, and confirmation of delivery after supplier pickup. |
+| | `FoodTableModel` | Adapter for `JTable`: `feed()`, `active()`, `receive()`, and `pickup()` presets; `bindTo`, `setItems`, `selected`, `selectedItems`, and `picks`. Supports single-row and multi-row selection, with editable quantity controls only where needed. |
 | | `SpinnerEditor` | Quantity spinner cell; warns when the typed number is above what is available. |
 | `Swing.Accounts` | `Role` | Enum `SUPPLIER`, `RECIPIENT` with a display label. |
 | | `Account`, `Supplier`, `Recipient` | Username, password hash, establishment; each subclass returns its role. |
@@ -79,7 +83,7 @@ The GUI talks only to the managers. Managers talk to the model and to the storag
 | | `PerishableFood` | Safe while more than 2 hours remain. |
 | | `NonPerishableFood` | Safe while best-before is in the future and packaging is intact. |
 | | `FoodFactory` | Builds the right subclass from form values or a CSV row. |
-| `Swing.Dispatch` | `DispatchManager` | `addFoodItem`, `available`, `activeDeliveries`, `supplierDeliveries`, `recipientDeliveries`, `claim` (full or partial), `assignVolunteer`, `markPickedUp`, `markDelivered`. |
+| `Swing.Dispatch` | `DispatchManager` | Handles food registration, availability, supplier-specific delivery filtering, claiming, volunteer assignment, pickup confirmation, delivery confirmation, ownership validation, and dispatch strategies. |
 | | `DispatchStrategy`, `UrgencyFirstStrategy`, `VolumeFirstStrategy` | Feed ordering. |
 | `Swing.FileHandling` | `FileManager` | Reads, safely writes and backs up one file in `data/`. |
 | | `RecordStore<T>` | Loads and validates records, counts skipped lines, saves the list. |
@@ -97,7 +101,7 @@ Welcome  >  Log in  <>  Sign up
               +-- Supplier  >  Establishment  >  Dashboard (Donor Portal | Pantry Dispatch Feed | Active Deliveries)
               +-- Recipient >  Establishment  >  Pick Up (Available For Pick up | Delivery Status)
 ```
-
+- On the first login, the user selects an establishment. The selection is saved to their account and restored automatically on subsequent logins, allowing them to proceed directly to their dashboard.
 - `NavigationManager` keeps a history: **Back** returns to the previous screen, **Back to Menu** clears the history and returns to Welcome.
 - The log in, sign up and pick-up screens have no Back button in the form, so the **Navigate** menu in the window's menu bar works on every screen: *Back* (Alt+Left) and *Back to Welcome (log out)* (Ctrl+H, Cmd+H on Mac).
 - Welcome, Log in and Sign up are *public* screens: showing any of them logs the user out, so nobody stays logged in on them.
@@ -191,8 +195,10 @@ java -cp "out;forms_rt.jar" Swing.App
 5. Back to Menu > Recipient > sign up > log in > Confirm. Claim with nothing set (error), with too much (error), then with a smaller amount; the remaining quantity drops.
 6. In the Recipient window, open the **Delivery Status** tab: the claimed batch appears as `REQUEST`. Select it, try **Assign Volunteer** with a blank name (error), then enter a volunteer name and click **Assign Volunteer** (status changes to `ON ROUTE`). Trying **Mark Delivered** now shows an error telling you to wait for pickup.
 7. Log in as the Supplier and open **Active Deliveries**: the `ON ROUTE` batch appears. Select it and click **Picked Up**; the row disappears from the supplier's table.
-8. Create another Supplier account and add a separate food batch. Log in as the first Supplier and verify that only their own deliveries appear in Active Deliveries. Confirm that they cannot mark another supplier's delivery as PICKED UP.
-9. Close and reopen the app: accounts and inventory are still there.
+8. Create another Supplier account and add a separate food batch. Log in using both Supplier accounts and verify that both can view products in the dispatch feed, but each supplier can only perform actions on their own products. Verify that Active Deliveries displays only the logged-in supplier's deliveries.
+9. Select an ON ROUTE delivery and click **Picked Up**. Verify that its status changes to `PICKED_UP` and it disappears from the supplier's Active Deliveries table, while remaining visible to the recipient.
+10. Close and reopen the application. Log in using both Supplier and Recipient accounts and verify that their previously selected establishments are restored.
+11. Select multiple deliveries and test volunteer assignment, pickup confirmation, and delivery confirmation. Include both valid and invalid rows. Verify that valid rows are processed, invalid rows are skipped, the number of skipped rows is reported, and the table refreshes afterward.
 
 ## 9. Project Structure
 ```
